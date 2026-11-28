@@ -23,7 +23,7 @@ import '../../shared/widgets/app_dropdown.dart';
 /// enrolled into — the web requires exactly one), and pricing — including
 /// the Fee Type (one-time link vs. monthly auto-pay), discount, tax and
 /// which payment methods the program accepts. Batches of an existing program
-/// are managed on the web.
+/// are added, edited and removed from the program's page. When editing, everything but the program name can change.
 class CoachingProgramFormScreen extends ConsumerStatefulWidget {
   const CoachingProgramFormScreen({super.key, this.existing});
 
@@ -167,6 +167,17 @@ class _CoachingProgramFormScreenState extends ConsumerState<CoachingProgramFormS
       setState(() => _error = 'The end date cannot be before the start date.');
       return;
     }
+    // Sessions Per Week has to match every active batch's Coaching Days Per Week (3 sessions a week = batches on exactly 3 days).
+    if (_isEdit) {
+      final spw = int.tryParse(_sessionsPerWeek.text.trim());
+      if (spw != null && spw != widget.existing!.sessionsPerWeek) {
+        final off = widget.existing!.batches.where((b) => b.status == 'ACTIVE' && b.daysOfWeek.length != spw).map((b) => b.name).toList();
+        if (off.isNotEmpty) {
+          setState(() => _error = '${off.join(', ')} ${off.length == 1 ? 'runs' : 'run'} on a different number of days than $spw per week. Change the batch days first, so each batch has exactly $spw ${spw == 1 ? 'day' : 'days'}.');
+          return;
+        }
+      }
+    }
     final discountRupees = num.tryParse(_discount.text.trim());
     if (discountRupees != null && priceRupees != null && discountRupees > priceRupees) {
       setState(() => _error = 'The discount cannot be more than the fee.');
@@ -211,7 +222,6 @@ class _CoachingProgramFormScreenState extends ConsumerState<CoachingProgramFormS
       if (_isEdit) {
         await repo.updateProgram(
           programId: widget.existing!.id,
-          name: _name.text.trim(),
           level: _level,
           ageGroup: _ageGroup,
           category: _category,
@@ -290,7 +300,11 @@ class _CoachingProgramFormScreenState extends ConsumerState<CoachingProgramFormS
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            TextField(controller: _name, decoration: const InputDecoration(labelText: 'Program Name')),
+            TextField(
+              controller: _name,
+              enabled: !_isEdit, // the program name can't be changed once created
+              decoration: const InputDecoration(labelText: 'Program Name'),
+            ),
             const SizedBox(height: AppSpacing.sm),
             Row(
               children: [

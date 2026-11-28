@@ -4,7 +4,7 @@ import 'package:gameall_club_mobile/features/coaching/program_wizard.dart';
 void main() {
   sessionsPerWeekTests();
   test('the wizard has the same five steps as the web', () {
-    expect(programSteps, ['Basic Information', 'Program Details', 'Schedule & Batches', 'Pricing & Settings', 'Review & Create']);
+    expect(programSteps, ['Basic Information', 'Program Details', 'Batches', 'Pricing & Settings', 'Review & Create']);
   });
 
   group('programStructurePresetsForSport', () {
@@ -48,11 +48,37 @@ void main() {
     });
   });
 
+  group('daysPerWeekError', () {
+    test('exactly N days for N sessions a week is fine; fewer or more is not', () {
+      expect(daysPerWeekError([1, 2, 3], 3), isNull);
+      expect(daysPerWeekError([1, 2], 3), contains('exactly 3 days'));
+      expect(daysPerWeekError([1, 2, 3, 4], 3), contains('You have selected 4'));
+      expect(daysPerWeekError([1], 1), isNull);
+      expect(daysPerWeekError([1, 2], 1), contains('exactly 1 day '));
+      expect(daysPerWeekError([1, 2], null), isNull);
+    });
+  });
+
   group('findDuplicateBatch', () {
     const b = DraftBatch(name: 'Morning', daysOfWeek: [1, 3], startTime: '06:00', endTime: '07:00', capacity: 10, courtId: 'c1');
     test('same name', () => expect(findDuplicateBatch([b], name: ' morning ', courtId: 'c2', startTime: '08:00', endTime: '09:00', days: [2]), isNotNull));
-    test('same court, time and an overlapping day', () => expect(findDuplicateBatch([b], name: 'Other', courtId: 'c1', startTime: '06:00', endTime: '07:00', days: [3, 4]), isNotNull));
-    test('a different slot is fine', () => expect(findDuplicateBatch([b], name: 'Other', courtId: 'c1', startTime: '06:00', endTime: '07:00', days: [2]), isNull));
+    test('the same court on a shared day at an overlapping time clashes', () {
+      final msg = findDuplicateBatch([b], name: 'Other', courtId: 'c1', startTime: '06:30', endTime: '07:30', days: [3, 4]);
+      expect(msg, contains('Wed'));
+      expect(msg, contains('06:00–07:00'));
+      expect(msg, contains('this court'));
+    });
+    test('the same days and time on a different court are fine', () {
+      expect(findDuplicateBatch([b], name: 'Court 2', courtId: 'c2', startTime: '06:00', endTime: '07:00', days: [1, 3]), isNull);
+    });
+    test('different days or a different time on the same court are fine, back-to-back included', () {
+      expect(findDuplicateBatch([b], name: 'Other', courtId: 'c1', startTime: '06:00', endTime: '07:00', days: [2]), isNull);
+      expect(findDuplicateBatch([b], name: 'Evening', courtId: 'c1', startTime: '16:00', endTime: '17:00', days: [1, 3]), isNull);
+      expect(findDuplicateBatch([b], name: 'Next', courtId: 'c1', startTime: '07:00', endTime: '08:00', days: [1]), isNull);
+    });
+    test('without a court only the name is checked', () {
+      expect(findDuplicateBatch([b], name: 'Other', startTime: '06:00', endTime: '07:00', days: [1]), isNull);
+    });
   });
 
   test('a batch becomes the payload the database expects', () {

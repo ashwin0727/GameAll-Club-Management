@@ -142,7 +142,8 @@ export function SchedulePage() {
                             <span className="font-medium">{fmtTime(s.startAt)}</span>
                             {sessionStatusBadge(s.status)}
                           </span>
-                          <span className="mt-0.5 block font-medium">{s.programName}</span>
+                          {/* The batch's name, not the program's: two batches of one program would otherwise look like the same program twice. */}
+                          <span className="mt-0.5 block font-medium">{s.batchName ?? s.programName}</span>
                           <span className="block text-muted-foreground">
                             {s.coachName} · {s.courtName} · {s.enrolledCount}/{Math.max(s.capacity, s.enrolledCount)}
                           </span>

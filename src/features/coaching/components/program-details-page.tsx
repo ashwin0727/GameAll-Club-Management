@@ -46,6 +46,8 @@ import {
   programStructurePresetsForSport,
 } from "@/features/coaching/components/use-program-wizard-form";
 import type { ProgramDetail, ProgramFeeType, ProgramPaymentMode, ProgramType } from "@/features/coaching/types";
+import { ProgramBatchesCard } from "@/features/coaching/components/program-batches-card";
+import { programLifecycleAction, todayIso, useProgramLifecycle } from "@/features/coaching/components/program-lifecycle";
 import {
   Chip,
   ErrorState,
@@ -72,7 +74,6 @@ export function ProgramDetailsPage({ programId }: { programId: string }) {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
   const [editingSection, setEditingSection] = useState<"basic" | "details" | "pricing" | null>(null);
-  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setState("loading");
@@ -93,21 +94,7 @@ export function ProgramDetailsPage({ programId }: { programId: string }) {
   const canManage = perms?.can("COACHING_MANAGE_PROGRAMS") ?? false;
   const canPrice = perms?.can("COACHING_MANAGE_PRICING") ?? false;
 
-  async function toggleStatus() {
-    if (!program) return;
-    setBusy(true);
-    try {
-      await getCoachingService().updateProgram({
-        programId: program.id,
-        status: program.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
-      });
-      await load();
-    } catch (e) {
-      setError(e instanceof ServiceError ? e.message : "Could not update the program.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const lifecycle = useProgramLifecycle(() => void load());
 
   if (state === "error") {
     return (
@@ -131,12 +118,8 @@ export function ProgramDetailsPage({ programId }: { programId: string }) {
   }
 
   const p = program;
-  // Once students have joined, the program's terms are what they signed up for: editing it or
-  // switching it off underneath them is blocked. (Reactivating an inactive program stays allowed.)
-  const lockReason =
-    p.stats.activeStudents > 0
-      ? `${p.stats.activeStudents} ${p.stats.activeStudents === 1 ? "student is" : "students are"} enrolled in this program, so it can't be edited or deactivated.`
-      : undefined;
+  // Coaches are assigned per batch; the program shows each one once.
+  const coachNames = [...new Set(p.batches.filter((b) => b.status === "ACTIVE" && b.coachName).map((b) => b.coachName as string))];
   const onSaved = () => {
     setEditingSection(null);
     void load();
@@ -149,28 +132,34 @@ export function ProgramDetailsPage({ programId }: { programId: string }) {
         title={p.name}
         subtitle={`${p.level} · ${p.ageGroup} · ${p.category}`}
         action={
-          canManage && (
-            <DisabledReason reason={p.status === "ACTIVE" ? lockReason : undefined}>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy || (p.status === "ACTIVE" && Boolean(lockReason))}
-                onClick={() => void toggleStatus()}
-              >
-                {p.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
-              </Button>
-            </DisabledReason>
+          canManage &&
+          programLifecycleAction(p) && (
+            <Button
+              size="sm"
+              variant={programLifecycleAction(p) === "end" ? "outline" : "default"}
+              disabled={lifecycle.busy}
+              onClick={() => lifecycle.request(programLifecycleAction(p)!, { id: p.id, name: p.name, startDate: p.startDate })}
+            >
+              {programLifecycleAction(p) === "start" ? "Start" : "End"}
+            </Button>
           )
         }
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant={p.status === "ACTIVE" ? "success" : "secondary"}>
-          {p.status === "ACTIVE" ? "Active" : "Inactive"}
+        <Badge variant={p.status === "ACTIVE" ? "success" : p.status === "COMPLETED" ? "outline" : "secondary"}>
+          {p.status === "ACTIVE"
+            ? p.startDate && p.startDate > todayIso()
+              ? "Scheduled"
+              : "Active"
+            : p.status === "COMPLETED"
+              ? "Completed"
+              : p.status === "DRAFT"
+                ? "Draft"
+                : "Inactive"}
         </Badge>
         {p.isMembershipIncluded && <Badge variant="outline">Membership-included</Badge>}
       </div>
-      {canManage && lockReason && <p className="text-xs text-muted-foreground">{lockReason}</p>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Active Students" value={String(p.stats.activeStudents)} />
@@ -183,7 +172,7 @@ export function ProgramDetailsPage({ programId }: { programId: string }) {
       </div>
 
       <Card className="p-4">
-        <SectionHeader title="Basic Information" onEdit={canManage ? () => setEditingSection("basic") : undefined} lockedReason={lockReason} />
+        <SectionHeader title="Basic Information" onEdit={canManage ? () => setEditingSection("basic") : undefined} />
         <div className="mt-3 flex flex-col gap-3 sm:flex-row">
           {p.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- user-uploaded program image
@@ -198,13 +187,15 @@ export function ProgramDetailsPage({ programId }: { programId: string }) {
             <Row label="Program Type" value={PROGRAM_TYPE_LABEL[p.programType]} />
             <Row label="Age Group" value={p.ageGroup} />
             <Row label="Skill Level" value={p.level} />
+            {/* The coach(es) running the program's batches. */}
+            <Row label={coachNames.length > 1 ? "Coaches" : "Coach"} value={coachNames.length > 0 ? coachNames.join(", ") : "Not assigned"} />
             {p.description && <p className="mt-2 text-sm text-muted-foreground">{p.description}</p>}
           </div>
         </div>
       </Card>
 
       <Card className="p-4">
-        <SectionHeader title="Program Details" onEdit={canManage ? () => setEditingSection("details") : undefined} lockedReason={lockReason} />
+        <SectionHeader title="Program Details" onEdit={canManage ? () => setEditingSection("details") : undefined} />
         {(() => {
           // Only fields that actually have a value — an unfilled optional (Minimum Students,
           // Session Format, …) is left off entirely rather than shown as a bare "—".
@@ -249,7 +240,7 @@ export function ProgramDetailsPage({ programId }: { programId: string }) {
       </Card>
 
       <Card className="p-4">
-        <SectionHeader title="Pricing & Settings" onEdit={canManage && canPrice ? () => setEditingSection("pricing") : undefined} lockedReason={lockReason} />
+        <SectionHeader title="Pricing & Settings" onEdit={canManage && canPrice ? () => setEditingSection("pricing") : undefined} />
         {(() => {
           const baseFeeInr = p.defaultPriceMinor != null ? p.defaultPriceMinor / 100 : 0;
           const discountInr = p.earlyBirdDiscountMinor != null ? p.earlyBirdDiscountMinor / 100 : 0;
@@ -298,27 +289,9 @@ export function ProgramDetailsPage({ programId }: { programId: string }) {
         })()}
       </Card>
 
-      <Card className="p-4">
-        <h2 className="text-sm font-semibold">Batches</h2>
-        {p.batches.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">No batches set up for this program yet.</p>
-        ) : (
-          <ul className="mt-3 space-y-2">
-            {p.batches.map((b) => (
-              <li key={b.id} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm">
-                <div className="min-w-0">
-                  <p className="font-medium">{b.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {b.daysOfWeek.map((d) => DAY_ABBR[d]).join(", ")} · {b.startTime}–{b.endTime} · {b.courtName}
-                    {b.coachName ? ` · ${b.coachName}` : ""}
-                  </p>
-                </div>
-                <Badge variant={b.status === "ACTIVE" ? "success" : "secondary"}>{b.enrolledCount ?? 0} / {Math.max(b.capacity, b.enrolledCount ?? 0)}</Badge>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <ProgramBatchesCard program={p} canManage={canManage} onChanged={() => void load()} />
+
+      {lifecycle.dialogs}
 
       {editingSection === "basic" && <EditBasicInfoDialog program={p} onClose={() => setEditingSection(null)} onSaved={onSaved} />}
       {editingSection === "details" && <EditProgramDetailsDialog program={p} onClose={() => setEditingSection(null)} onSaved={onSaved} />}
@@ -356,7 +329,7 @@ function EditBasicInfoDialog({ program, onClose, onSaved }: { program: ProgramDe
   const sportsQuery = useFacilitySportOptions(perms?.facilityId ?? undefined);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [name, setName] = useState(program.name);
+  const name = program.name; // the program name can't be changed
   const [facilitySportId, setFacilitySportId] = useState(program.facilitySportId ?? "");
   const [description, setDescription] = useState(program.description ?? "");
   const [programType, setProgramType] = useState<ProgramType>(program.programType);
@@ -392,7 +365,6 @@ function EditBasicInfoDialog({ program, onClose, onSaved }: { program: ProgramDe
       }
       await getCoachingService().updateProgram({
         programId: program.id,
-        name: name.trim(),
         facilitySportId: facilitySportId || null,
         description: description.trim() || null,
         programType,
@@ -415,7 +387,7 @@ function EditBasicInfoDialog({ program, onClose, onSaved }: { program: ProgramDe
         </DialogHeader>
         <div className="space-y-3">
           <Field label="Program Name">
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
+            <Input value={name} disabled />
           </Field>
           <Field label="Sport">
             <Select value={facilitySportId} onValueChange={setFacilitySportId}>
@@ -539,6 +511,13 @@ function EditProgramDetailsDialog({ program, onClose, onSaved }: { program: Prog
 
   const endDate = durationWeeks === "custom" ? customEndDate : addWeeksIso(start, Number(durationWeeks));
 
+  // Sessions Per Week has to match every active batch's Coaching Days Per Week (3 sessions a week = batches on exactly 3 days).
+  const mismatchedBatches = program.batches.filter((b) => b.status === "ACTIVE" && b.daysOfWeek.length !== sessionsPerWeek);
+  const sessionsMismatch =
+    sessionsPerWeek !== program.sessionsPerWeek && mismatchedBatches.length > 0
+      ? `${mismatchedBatches.map((b) => b.name).join(", ")} ${mismatchedBatches.length === 1 ? "runs" : "run"} on a different number of days than ${sessionsPerWeek} per week. Change the batch days first, so each batch has exactly ${sessionsPerWeek} ${sessionsPerWeek === 1 ? "day" : "days"}.`
+      : null;
+
   function toggleStructure(value: string) {
     setStructure((s) => (s.includes(value) ? s.filter((v) => v !== value) : [...s, value]));
   }
@@ -649,13 +628,14 @@ function EditProgramDetailsDialog({ program, onClose, onSaved }: { program: Prog
           <Field label="Session Format (Optional)">
             <Input value={sessionFormat} onChange={(e) => setSessionFormat(e.target.value)} placeholder="e.g. On-court group drills" />
           </Field>
+          {sessionsMismatch && <p role="alert" className="text-sm text-destructive">{sessionsMismatch}</p>}
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={onClose}>
             Cancel
           </Button>
-          <Button disabled={busy} onClick={() => void save()}>
+          <Button disabled={busy || Boolean(sessionsMismatch)} onClick={() => void save()}>
             {busy ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>
@@ -856,7 +836,6 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-const DAY_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

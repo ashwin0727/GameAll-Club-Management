@@ -392,6 +392,118 @@ class CoachingRepository {
     }
   }
 
+  /// Begins a program (migration 0212). When its start date is not today, [useToday] moves the start to today: the end date and
+  /// the sessions are then worked out again from today.
+  Future<void> startProgram(String programId, {bool useToday = false}) async {
+    try {
+      await _client.rpc('start_coaching_program', params: {'p_program_id': programId, 'p_use_today': useToday});
+    } catch (e) {
+      throw _map(e);
+    }
+  }
+
+  /// Ends a program today; its upcoming unrun sessions are cancelled (migration 0212).
+  Future<void> endProgram(String programId) async {
+    try {
+      await _client.rpc('end_coaching_program', params: {'p_program_id': programId});
+    } catch (e) {
+      throw _map(e);
+    }
+  }
+
+  /// The Sessions screen's entries: one per batch that has started (migration 0212).
+  Future<List<SessionBatch>> listSessionBatches(String facilityId) async {
+    try {
+      final rows = await _client.rpc('list_coaching_session_batches', params: {'p_facility_id': facilityId});
+      return _rows(rows).map(SessionBatch.fromJson).toList();
+    } catch (e) {
+      throw _map(e);
+    }
+  }
+
+  /// One batch's sessions; with no [batchId], the individual (program-less) Coach Scheduler sessions.
+  Future<SessionPage> listBatchSessions({
+    required String facilityId,
+    String? batchId,
+    SessionStatus? status,
+    int limit = 200,
+    int offset = 0,
+  }) async {
+    try {
+      final rows = await _client.rpc('list_coaching_batch_sessions', params: {
+        'p_facility_id': facilityId,
+        'p_batch_id': batchId,
+        'p_status': status?.toJson(),
+        'p_limit': limit,
+        'p_offset': offset,
+      });
+      return SessionPage.fromRows(_rows(rows));
+    } catch (e) {
+      throw _map(e);
+    }
+  }
+
+  Future<void> createProgramBatch({
+    required String programId,
+    required String courtId,
+    String? coachId,
+    required String name,
+    required List<int> daysOfWeek,
+    required String startTime,
+    required String endTime,
+    required int capacity,
+  }) async {
+    try {
+      await _client.rpc('create_coaching_program_batch', params: {
+        'p_program_id': programId,
+        'p_court_id': courtId,
+        'p_name': name,
+        'p_days_of_week': daysOfWeek,
+        'p_start_time': startTime,
+        'p_end_time': endTime,
+        'p_capacity': capacity,
+        'p_coach_id': coachId,
+      });
+    } catch (e) {
+      throw _map(e);
+    }
+  }
+
+  /// The coach of an existing batch is not editable, so it is never sent.
+  Future<void> updateProgramBatch({
+    required String batchId,
+    String? name,
+    String? courtId,
+    List<int>? daysOfWeek,
+    String? startTime,
+    String? endTime,
+    int? capacity,
+  }) async {
+    try {
+      await _client.rpc('update_coaching_program_batch', params: {
+        'p_batch_id': batchId,
+        'p_name': name,
+        'p_court_id': courtId,
+        'p_coach_id': null,
+        'p_days_of_week': daysOfWeek,
+        'p_start_time': startTime,
+        'p_end_time': endTime,
+        'p_capacity': capacity,
+        'p_status': null,
+      });
+    } catch (e) {
+      throw _map(e);
+    }
+  }
+
+  Future<void> deleteProgramBatch(String batchId) async {
+    try {
+      await _client.rpc('delete_coaching_program_batch', params: {'p_batch_id': batchId});
+    } catch (e) {
+      throw _map(e);
+    }
+  }
+
   /// ONE_TIME or MONTHLY. A monthly program needs a start and end date (the database enforces it).
   Future<void> setProgramFeeType(String programId, String feeType) async {
     try {

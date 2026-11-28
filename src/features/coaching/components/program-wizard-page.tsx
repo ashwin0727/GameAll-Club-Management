@@ -22,10 +22,12 @@ import {
   Percent,
   Repeat,
   Tag,
+  Plus,
   Trash2,
   Users as UsersIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,6 +52,7 @@ import {
   SESSION_DURATIONS,
   SESSIONS_PER_WEEK,
   SKILL_LEVELS,
+  batchDraftError,
   programStructurePresetsForSport,
   useProgramWizardForm,
 } from "@/features/coaching/components/use-program-wizard-form";
@@ -132,7 +135,6 @@ export function ProgramWizardPage() {
   const courts = courtsForSport((areasQuery.data ?? []).filter((a) => a.status === "ACTIVE"), form.facilitySportId || null);
   const [coaches, setCoaches] = useState<CoachOption[]>([]);
   const [highlightInput, setHighlightInput] = useState("");
-  const [batchName, setBatchName] = useState("");
 
   useEffect(() => {
     if (!facilityId) return;
@@ -154,7 +156,7 @@ export function ProgramWizardPage() {
       ? form.step1Valid
       : form.step === "Program Details"
         ? form.step2Valid
-        : form.step === "Schedule & Batches"
+        : form.step === "Batches"
           ? form.step3Valid
           : form.step === "Pricing & Settings"
             ? form.step4Valid
@@ -165,38 +167,6 @@ export function ProgramWizardPage() {
     if (!v || form.highlights.includes(v)) return;
     form.setHighlights([...form.highlights, v]);
     setHighlightInput("");
-  }
-
-  /** A batch is a duplicate when it repeats a name already used, or repeats the exact same
-   *  court + time + at least one overlapping day as an existing batch — both are the same slot
-   *  being added twice, not two genuinely different batches. */
-  function findDuplicateBatch(name: string, w: typeof form.weeklySchedule): string | null {
-    const trimmed = name.trim().toLowerCase();
-    for (const b of form.batches) {
-      if (b.name.trim().toLowerCase() === trimmed) return `A batch named "${b.name}" already exists.`;
-      const sameSlot = b.courtId === w.courtId && b.startTime === w.startTime && b.endTime === w.endTime;
-      const overlappingDay = b.daysOfWeek.some((d) => w.daysOfWeek.includes(d));
-      if (sameSlot && overlappingDay) return `"${b.name}" already uses this court, time and day.`;
-    }
-    return null;
-  }
-
-  const batchDuplicateError = batchName.trim() ? findDuplicateBatch(batchName, form.weeklySchedule) : null;
-
-  function addBatchFromSchedule() {
-    const w = form.weeklySchedule;
-    if (!batchName.trim() || w.daysOfWeek.length === 0 || !w.courtId) return;
-    if (findDuplicateBatch(batchName, w)) return;
-    form.addBatch({
-      name: batchName.trim(),
-      daysOfWeek: w.daysOfWeek,
-      startTime: w.startTime,
-      endTime: w.endTime,
-      capacity: Number(form.maxCapacity) || 1,
-      courtId: w.courtId,
-      coachId: w.coachId || null,
-    });
-    setBatchName("");
   }
 
   async function handleSubmit(status: "DRAFT" | "ACTIVE") {
@@ -396,7 +366,7 @@ export function ProgramWizardPage() {
                   ))}
                 </div>
               </Field>
-              <Field label="Program Duration" required>
+              <Field label="Program Duration">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {PROGRAM_DURATIONS.map((d) => (
                     <button
@@ -414,7 +384,7 @@ export function ProgramWizardPage() {
                 </div>
               </Field>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Start Date" required>
+                <Field label="Start Date (Optional)" hint="You can change it, or leave it blank and pick it when you start the program.">
                   <Input type="date" value={form.startDate} onChange={(e) => form.setStartDate(e.target.value)} />
                 </Field>
                 {form.durationWeeks === "custom" ? (
@@ -448,44 +418,57 @@ export function ProgramWizardPage() {
             </>
           )}
 
-          {form.step === "Schedule & Batches" && (
+          {form.step === "Batches" && (
             <>
-              {form.batches.length === 0 && (
-                <Field label="Weekly Schedule" required hint="A program has exactly one batch. Its day/time/court/coach schedule.">
-                  <div className="space-y-3 rounded-xl border border-border p-3">
-                    <div className="flex flex-wrap gap-2">
-                      {DAY_LABELS_SHORT.map((d, i) => (
-                        <Chip
-                          key={d}
-                          label={d}
-                          selected={form.weeklySchedule.daysOfWeek.includes(i)}
-                          onToggle={() =>
-                            form.setWeeklySchedule((s) => ({
-                              ...s,
-                              daysOfWeek: s.daysOfWeek.includes(i) ? s.daysOfWeek.filter((x) => x !== i) : [...s.daysOfWeek, i].sort(),
-                            }))
-                          }
-                        />
-                      ))}
+              <p className="text-sm text-muted-foreground">
+                Start with one batch. Use Add Another Batch for more, each on its own days and times. Two batches can&apos;t share a day at the same time.
+              </p>
+              {form.batches.map((b, i) => {
+                const error = batchDraftError(form.batches, i, form.sessionsPerWeek);
+                const days = i === 0 ? "ob-batch-0" : `ob-batch-${i}`;
+                return (
+                  <div key={i} className="space-y-4 rounded-xl border border-border p-4" data-testid={`batch-section-${i}`}>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold">{i === 0 ? "Batch 1" : `Batch ${i + 1}`}</h3>
+                      {/* The default batch can't be removed; every later one can. */}
+                      {i > 0 && (
+                        <button
+                          type="button"
+                          aria-label={`Delete batch ${i + 1}`}
+                          onClick={() => form.removeBatch(i)}
+                          className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden /> Delete
+                        </button>
+                      )}
                     </div>
+                    <Field label="Batch Name" required>
+                      <Input id={days} value={b.name} onChange={(e) => form.updateBatch(i, { name: e.target.value })} placeholder="e.g. Morning Batch" />
+                    </Field>
+                    <Field label="Coaching Days Per Week" required hint={`Select exactly ${form.sessionsPerWeek} ${form.sessionsPerWeek === 1 ? "day" : "days"}, to match Sessions Per Week.`}>
+                      <div className="flex flex-wrap gap-2">
+                        {DAY_LABELS_SHORT.map((d, di) => (
+                          <Chip
+                            key={d}
+                            label={d}
+                            selected={b.daysOfWeek.includes(di)}
+                            onToggle={() => form.updateBatch(i, { daysOfWeek: b.daysOfWeek.includes(di) ? b.daysOfWeek.filter((x) => x !== di) : [...b.daysOfWeek, di].sort() })}
+                          />
+                        ))}
+                      </div>
+                    </Field>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <Field label="Start Time" required>
-                        <TimeField
-                          ariaLabel="Start time"
-                          value={form.weeklySchedule.startTime}
-                          onChange={(v) => form.setWeeklySchedule((s) => ({ ...s, startTime: v }))}
-                        />
+                        <TimeField ariaLabel={`Start time, batch ${i + 1}`} value={b.startTime} onChange={(v) => form.updateBatch(i, { startTime: v })} />
                       </Field>
                       <Field label="End Time" required>
-                        <TimeField
-                          ariaLabel="End time"
-                          value={form.weeklySchedule.endTime}
-                          onChange={(v) => form.setWeeklySchedule((s) => ({ ...s, endTime: v }))}
-                        />
+                        <TimeField ariaLabel={`End time, batch ${i + 1}`} value={b.endTime} onChange={(v) => form.updateBatch(i, { endTime: v })} />
                       </Field>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <Field label="Court" required>
-                        <Select value={form.weeklySchedule.courtId} onValueChange={(v) => form.setWeeklySchedule((s) => ({ ...s, courtId: v }))}>
-                          <SelectTrigger>
+                        <Select value={b.courtId} onValueChange={(v) => form.updateBatch(i, { courtId: v })}>
+                          <SelectTrigger aria-label={`Court, batch ${i + 1}`}>
                             <SelectValue placeholder="Select a court" />
                           </SelectTrigger>
                           <SelectContent>
@@ -498,8 +481,8 @@ export function ProgramWizardPage() {
                         </Select>
                       </Field>
                       <Field label="Coach">
-                        <Select value={form.weeklySchedule.coachId} onValueChange={(v) => form.setWeeklySchedule((s) => ({ ...s, coachId: v }))}>
-                          <SelectTrigger>
+                        <Select value={b.coachId} onValueChange={(v) => form.updateBatch(i, { coachId: v })}>
+                          <SelectTrigger aria-label={`Coach, batch ${i + 1}`}>
                             <SelectValue placeholder="Select a coach" />
                           </SelectTrigger>
                           <SelectContent>
@@ -512,48 +495,17 @@ export function ProgramWizardPage() {
                         </Select>
                       </Field>
                     </div>
-                    <div className="flex gap-2">
-                      <Input value={batchName} onChange={(e) => setBatchName(e.target.value)} placeholder="Batch name, e.g. Morning Batch" />
-                      <button
-                        type="button"
-                        onClick={addBatchFromSchedule}
-                        disabled={!batchName.trim() || form.weeklySchedule.daysOfWeek.length === 0 || !form.weeklySchedule.courtId || Boolean(batchDuplicateError)}
-                        className="shrink-0 rounded-lg border border-input px-3 text-sm font-medium hover:bg-accent disabled:opacity-50"
-                      >
-                        Add Batch
-                      </button>
-                    </div>
-                    {batchDuplicateError && <p className="text-xs text-destructive">{batchDuplicateError}</p>}
+                    {error && (
+                      <p role="alert" className="text-xs text-destructive">
+                        {error}
+                      </p>
+                    )}
                   </div>
-                </Field>
-              )}
-
-              <Field label="Batches" required>
-                {form.batches.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No batch added yet, a batch is required before you can continue.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {form.batches.map((b, i) => {
-                      const court = courts.find((c) => c.id === b.courtId);
-                      const coach = coaches.find((c) => c.id === b.coachId);
-                      return (
-                        <li key={i} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm">
-                          <div className="min-w-0">
-                            <p className="font-medium">{b.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              {b.daysOfWeek.map((d) => DAY_LABELS_SHORT[d]).join(", ")} · {b.startTime}–{b.endTime} · {court?.name ?? "-"}
-                              {coach ? ` · ${coach.name}` : ""} · Capacity {b.capacity}
-                            </p>
-                          </div>
-                          <button type="button" onClick={() => form.removeBatch(i)} className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
-                            <Trash2 className="h-4 w-4" aria-hidden />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </Field>
+                );
+              })}
+              <Button type="button" variant="outline" onClick={form.addBatch}>
+                <Plus className="h-4 w-4" aria-hidden /> Add Another Batch
+              </Button>
             </>
           )}
 
@@ -727,8 +679,8 @@ export function ProgramWizardPage() {
                 </ReviewSection>
               </div>
 
-              <ReviewSection n={3} title="Schedule & Batches" onEdit={() => form.setStep("Schedule & Batches")}>
-                {form.batches.length === 0 ? (
+              <ReviewSection n={3} title="Batches" onEdit={() => form.setStep("Batches")}>
+                {form.draftBatches.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No batches added yet.</p>
                 ) : (
                   <div className="overflow-x-auto">
@@ -743,23 +695,22 @@ export function ProgramWizardPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {form.batches.flatMap((b, bi) =>
-                          b.daysOfWeek.map((d) => {
-                            const court = courts.find((c) => c.id === b.courtId);
-                            const coach = coaches.find((c) => c.id === b.coachId);
-                            return (
-                              <tr key={`${bi}-${d}`} className="border-b border-border last:border-0">
-                                <td className="py-2 pr-3 font-medium">{b.name}</td>
-                                <td className="py-2 pr-3 text-muted-foreground">{DAY_LABELS_SHORT[d]}</td>
-                                <td className="py-2 pr-3 text-muted-foreground">
-                                  {b.startTime}–{b.endTime}
-                                </td>
-                                <td className="py-2 pr-3 text-muted-foreground">{court?.name ?? "-"}</td>
-                                <td className="py-2 pr-3 text-muted-foreground">{coach?.name ?? "-"}</td>
-                              </tr>
-                            );
-                          }),
-                        )}
+                        {/* One row per batch; Day lists every day the user selected. */}
+                        {form.draftBatches.map((b, bi) => {
+                          const court = courts.find((c) => c.id === b.courtId);
+                          const coach = coaches.find((c) => c.id === b.coachId);
+                          return (
+                            <tr key={bi} className="border-b border-border last:border-0">
+                              <td className="py-2 pr-3 font-medium">{b.name}</td>
+                              <td className="py-2 pr-3 text-muted-foreground">{b.daysOfWeek.map((d) => DAY_LABELS_SHORT[d]).join(", ")}</td>
+                              <td className="py-2 pr-3 text-muted-foreground">
+                                {b.startTime}–{b.endTime}
+                              </td>
+                              <td className="py-2 pr-3 text-muted-foreground">{court?.name ?? "-"}</td>
+                              <td className="py-2 pr-3 text-muted-foreground">{coach?.name ?? "-"}</td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -815,7 +766,7 @@ export function ProgramWizardPage() {
                     </div>
                     <p className="text-2xl font-bold tabular-nums text-primary">{money(form.totalFeeInr * 100)}</p>
                   </div>
-                  {form.batches.length > 0 && (
+                  {form.draftBatches.length > 0 && (
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <MapPin className="h-3.5 w-3.5" aria-hidden />
                       Estimated total across {form.maxCapacity} students: {money(form.totalFeeInr * Number(form.maxCapacity) * 100)}

@@ -3,6 +3,7 @@ import '../../core/theme/app_colors.dart';
 import 'program_row_menu.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/errors/app_exception.dart';
 import '../../core/routing/app_routes.dart';
@@ -18,6 +19,8 @@ import '../authentication/session_controller.dart';
 import '../staff/staff_common.dart';
 import 'coaching_common.dart';
 import 'coaching_program_form_screen.dart';
+import 'program_batch_sheet.dart';
+import 'program_lifecycle.dart';
 
 /// Coaching → Program detail — mirrors
 /// src/features/coaching/components/program-details-page.tsx.
@@ -52,20 +55,52 @@ class _CoachingProgramDetailScreenState extends ConsumerState<CoachingProgramDet
     }
   }
 
-  Future<void> _toggle() async {
+  /// Start (before the program has begun) or End (while it runs) — see runProgramLifecycle.
+  Future<void> _lifecycle(ProgramLifecycleAction action) async {
     final p = _program!;
     setState(() => _busy = true);
     try {
-      await ref.read(coachingRepositoryProvider).updateProgram(
-            programId: p.id,
-            status: p.status == ProgramStatus.active ? ProgramStatus.inactive : ProgramStatus.active,
-          );
+      final changed = await runProgramLifecycle(context, ref, action: action, programId: p.id, name: p.name, startDate: p.startDate);
+      if (changed) {
+        _changed = true;
+        await _load();
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _addOrEditBatch({ProgramBatch? batch}) async {
+    final saved = await showProgramBatchSheet(context, program: _program!, batch: batch);
+    if (saved) {
+      _changed = true;
+      await _load();
+    }
+  }
+
+  Future<void> _removeBatch(ProgramBatch b) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove batch?'),
+        content: Text('Remove "${b.name}"? Its upcoming sessions are removed too. Sessions that already ran are kept.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: ctx.tokens.destructive, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Yes, Remove'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    try {
+      await ref.read(coachingRepositoryProvider).deleteProgramBatch(b.id);
       _changed = true;
       await _load();
     } on AppException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -104,26 +139,14 @@ class _CoachingProgramDetailScreenState extends ConsumerState<CoachingProgramDet
           title: Text(_program?.name ?? 'Program'),
           actions: [
             if (_program != null && canManage) ...[
-              // Once students have joined, the program is locked: it can't be edited or deactivated
-              // underneath them (Reactivate stays available). A long-press explains why.
-              Tooltip(
-                message: (_program!.status == ProgramStatus.active ? _program!.lockReason : null) ?? '',
-                triggerMode: TooltipTriggerMode.tap,
-                child: TextButton(
-                  onPressed: _busy || (_program!.status == ProgramStatus.active && _program!.isLocked) ? null : _toggle,
-                  child: Text(_program!.status == ProgramStatus.active ? 'Deactivate' : 'Reactivate'),
+              if (programLifecycleAction(status: _program!.status, startDate: _program!.startDate) case final action?)
+                TextButton(
+                  onPressed: _busy ? null : () => _lifecycle(action),
+                  child: Text(action == ProgramLifecycleAction.start ? 'Start' : 'End'),
                 ),
-              ),
-              Tooltip(
-                message: _program!.lockReason ?? 'Edit',
-                triggerMode: TooltipTriggerMode.tap,
-                child: IconButton(
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: _program!.isLocked ? null : _edit,
-                ),
-              ),
+              IconButton(tooltip: 'Edit', icon: const Icon(Icons.edit_outlined), onPressed: _edit),
               // Only a program nobody has joined can be deleted.
-              if (!_program!.isLocked)
+              if (_program!.activeStudents == 0)
                 IconButton(
                   tooltip: 'Delete',
                   icon: Icon(Icons.delete_outline, color: context.tokens.destructive),
@@ -154,7 +177,7 @@ class _CoachingProgramDetailScreenState extends ConsumerState<CoachingProgramDet
             runSpacing: AppSpacing.sm,
             children: [
               StatusBadge(
-                label: p.status.label,
+                label: p.status == ProgramStatus.active && p.startDate != null && p.startDate!.compareTo(DateFormat('yyyy-MM-dd').format(DateTime.now())) > 0 ? 'Scheduled' : p.status.label,
                 tone: p.status == ProgramStatus.active ? StatusTone.success : StatusTone.neutral,
               ),
               if (p.isMembershipIncluded) const StatusBadge(label: 'Membership-Included', tone: StatusTone.info),
@@ -162,10 +185,6 @@ class _CoachingProgramDetailScreenState extends ConsumerState<CoachingProgramDet
           ),
           const SizedBox(height: AppSpacing.sm),
           Text('${p.level} · ${p.ageGroup} · ${p.category}', style: AppTypography.secondary(context)),
-          if (ref.read(sessionControllerProvider).can('COACHING_MANAGE_PROGRAMS') && p.lockReason != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(p.lockReason!, style: AppTypography.caption(context)),
-          ],
           const SizedBox(height: AppSpacing.md),
           GridView.count(
             crossAxisCount: 2,
@@ -195,6 +214,7 @@ class _CoachingProgramDetailScreenState extends ConsumerState<CoachingProgramDet
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _kv(_coachNames(p).length > 1 ? 'Coaches' : 'Coach', _coachNames(p).isEmpty ? 'Not assigned' : _coachNames(p).join(', ')),
                 _kv('Default duration', '${p.defaultDurationMinutes} min'),
                 _kv('Default capacity', '${p.defaultCapacity}'),
                 _kv('Sessions / package', p.sessionCount != null ? '${p.sessionCount}' : '-'),
@@ -221,34 +241,53 @@ class _CoachingProgramDetailScreenState extends ConsumerState<CoachingProgramDet
               ],
             ),
           ),
-          if (p.batches.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text('Batches', style: AppTypography.rowTitle(context)),
-            const SizedBox(height: AppSpacing.xs),
-            for (final b in p.batches)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(b.name, style: AppTypography.rowTitle(context)),
-                      const SizedBox(height: 2),
-                      Text(b.scheduleLabel, style: AppTypography.secondary(context)),
-                      Text(
-                        [b.courtName, b.coachName, 'Capacity ${b.capacity}'].whereType<String>().join(' · '),
-                        style: AppTypography.caption(context),
+          const SizedBox(height: AppSpacing.md),
+          Row(children: [
+            Expanded(child: Text('Batches', style: AppTypography.rowTitle(context))),
+            if (ref.read(sessionControllerProvider).can('COACHING_MANAGE_PROGRAMS'))
+              TextButton.icon(onPressed: () => _addOrEditBatch(), icon: const Icon(Icons.add, size: 18), label: const Text('Add batch')),
+          ]),
+          const SizedBox(height: AppSpacing.xs),
+          if (p.batches.isEmpty) Text('No batches set up for this program yet.', style: AppTypography.secondary(context)),
+          for (final b in p.batches)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: AppCard(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(b.name, style: AppTypography.rowTitle(context)),
+                          const SizedBox(height: 2),
+                          Text(batchTimingLabel(b.daysOfWeek, b.startTime, b.endTime), style: AppTypography.secondary(context)),
+                          Text(
+                            [b.courtName, b.coachName, 'Capacity ${b.capacity}'].whereType<String>().join(' · '),
+                            style: AppTypography.caption(context),
+                          ),
+                        ],
                       ),
+                    ),
+                    if (ref.read(sessionControllerProvider).can('COACHING_MANAGE_PROGRAMS')) ...[
+                      IconButton(tooltip: 'Edit batch', icon: const Icon(Icons.edit_outlined, size: 20), onPressed: () => _addOrEditBatch(batch: b)),
+                      IconButton(tooltip: 'Remove batch', icon: Icon(Icons.delete_outline, size: 20, color: context.tokens.destructive), onPressed: () => _removeBatch(b)),
                     ],
-                  ),
+                  ],
                 ),
               ),
-          ],
+            ),
           const SizedBox(height: AppSpacing.xl),
         ],
       ),
     );
   }
+
+  /// The coach(es) running the program's batches, each once (coaches are assigned per batch).
+  List<String> _coachNames(ProgramDetail p) => {
+        for (final b in p.batches)
+          if (b.status == 'ACTIVE' && b.coachName != null && b.coachName!.isNotEmpty) b.coachName!,
+      }.toList();
 
   Widget _kv(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),

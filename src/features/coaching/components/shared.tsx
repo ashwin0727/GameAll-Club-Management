@@ -35,6 +35,18 @@ export function fmtDateTime(iso: string | null): string {
 
 export const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+/** "16:00:00" or "16:00" → "4:00 PM" (a batch's clock time, which has no date). */
+export function fmtClock(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const hour = h ?? 0;
+  return `${hour % 12 === 0 ? 12 : hour % 12}:${String(m ?? 0).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
+}
+
+/** "Mon, Wed, Fri · 4:00 PM – 5:00 PM" */
+export function batchTimingLabel(daysOfWeek: number[], startTime: string, endTime: string): string {
+  return `${[...daysOfWeek].sort().map((d) => DAY_LABELS[d]).join(", ")} · ${fmtClock(startTime)} – ${fmtClock(endTime)}`;
+}
+
 export const SESSION_STATUS_LABEL: Record<SessionStatus, string> = {
   SCHEDULED: "Scheduled",
   CONFIRMED: "Confirmed",

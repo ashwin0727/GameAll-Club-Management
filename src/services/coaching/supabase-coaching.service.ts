@@ -42,7 +42,11 @@ import type {
   RescheduleSessionInput,
   SessionDetail,
   SessionFilters,
+  ProgramStatus,
+  ProgramType,
+  SessionBatch,
   SessionPage,
+  SessionStatus,
   UpdateEnrollmentInput,
   UpdateProgramInput,
 } from "@/features/coaching/types";
@@ -743,6 +747,77 @@ export class SupabaseCoachingService {
     if (error) throw mapError(error);
   }
 
+  /**
+   * Begins a program (migration 0212). When its start date is not today, pass useToday to move the start to today:
+   * the end date and the sessions are then worked out again from today.
+   */
+  async startProgram(programId: string, useToday = false): Promise<void> {
+    const { error } = await this.supabase.rpc("start_coaching_program" as never, { p_program_id: programId, p_use_today: useToday } as never);
+    if (error) throw mapError(error);
+  }
+
+  /** Ends a program today: upcoming unrun sessions are cancelled (migration 0212). */
+  async endProgram(programId: string): Promise<void> {
+    const { error } = await this.supabase.rpc("end_coaching_program" as never, { p_program_id: programId } as never);
+    if (error) throw mapError(error);
+  }
+
+  /** The Sessions page's entries: one per batch that has started (migration 0212). */
+  async listSessionBatches(facilityId: string, sportIds?: string[] | null): Promise<SessionBatch[]> {
+    const { data, error } = await this.supabase.rpc("list_coaching_session_batches" as never, { p_facility_id: facilityId, p_facility_sport_ids: sportArg(sportIds) } as never);
+    if (error) throw mapError(error);
+    return ((data ?? []) as unknown as Record<string, unknown>[]).map((r) => ({
+      batchId: r.batch_id as string,
+      batchName: r.batch_name as string,
+      programId: r.program_id as string,
+      programName: r.program_name as string,
+      daysOfWeek: (r.days_of_week as number[]) ?? [],
+      startTime: r.start_time as string,
+      endTime: r.end_time as string,
+      courtId: r.court_id as string,
+      courtName: r.court_name as string,
+      coachId: (r.coach_id as string | null) ?? null,
+      coachName: (r.coach_name as string | null) ?? null,
+      programStartDate: (r.program_start_date as string | null) ?? null,
+      programEndDate: (r.program_end_date as string | null) ?? null,
+      programStatus: r.program_status as ProgramStatus,
+      upcomingCount: Number(r.upcoming_count ?? 0),
+      totalCount: Number(r.total_count ?? 0),
+    }));
+  }
+
+  /** One batch's sessions; with no batchId, the individual (program-less) Coach Scheduler sessions. */
+  async listBatchSessions(input: { facilityId: string; batchId: string | null; status?: SessionStatus | null; sportIds?: string[] | null; limit?: number; offset?: number }): Promise<SessionPage> {
+    const { data, error } = await this.supabase.rpc("list_coaching_batch_sessions" as never, {
+      p_facility_id: input.facilityId,
+      p_batch_id: input.batchId,
+      p_status: input.status ?? null,
+      p_limit: input.limit ?? 200,
+      p_offset: input.offset ?? 0,
+      p_facility_sport_ids: sportArg(input.sportIds),
+    } as never);
+    if (error) throw mapError(error);
+    const rows = (data ?? []) as unknown as Record<string, unknown>[];
+    return {
+      sessions: rows.map((r) => ({
+        id: r.id as string,
+        programId: (r.program_id as string | null) ?? null,
+        programName: r.program_name as string,
+        coachId: r.coach_id as string,
+        coachName: r.coach_name as string,
+        courtId: r.court_id as string,
+        courtName: r.court_name as string,
+        startAt: r.start_at as string,
+        endAt: r.end_at as string,
+        capacity: Number(r.capacity),
+        enrolledCount: Number(r.enrolled_count ?? 0),
+        status: r.status as SessionStatus,
+        sessionType: r.session_type as ProgramType,
+      })),
+      totalCount: Number(rows[0]?.total_count ?? 0),
+    };
+  }
+
   async deleteProgramBatch(batchId: string): Promise<void> {
     const { error } = await this.supabase.rpc("delete_coaching_program_batch", { p_batch_id: batchId });
     if (error) throw mapError(error);
@@ -784,6 +859,8 @@ export class SupabaseCoachingService {
         enrolledCount: r.enrolled_count,
         status: r.status,
         sessionType: r.session_type,
+        batchId: (r as unknown as { batch_id?: string | null }).batch_id ?? null,
+        batchName: (r as unknown as { batch_name?: string | null }).batch_name ?? null,
       })),
       totalCount: data?.[0]?.total_count ?? 0,
     };

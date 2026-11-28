@@ -2,7 +2,7 @@
 // platforms create the same program: the steps, the choices on each, the program-structure vocabulary per
 // sport, and the fee maths. Pure, so it is tested rather than eyeballed.
 
-const programSteps = ['Basic Information', 'Program Details', 'Schedule & Batches', 'Pricing & Settings', 'Review & Create'];
+const programSteps = ['Basic Information', 'Program Details', 'Batches', 'Pricing & Settings', 'Review & Create'];
 
 const programAgeGroups = ['4-6', '7-10', '11-14', '15-18', 'Adults', 'All Ages'];
 const programSkillLevels = ['Beginner', 'Intermediate', 'Advanced', 'All Levels'];
@@ -104,7 +104,7 @@ ProgramFee computeProgramFee({
   return ProgramFee(baseInr: base, discountInr: discountInr, taxInr: tax, totalInr: total, totalSessions: sessions);
 }
 
-/// The one batch a program is created with (a program's schedule is a single day/time/court/coach slot).
+/// A batch a program is created with (a program can have several, each on its own days and times).
 class DraftBatch {
   const DraftBatch({
     required this.name,
@@ -134,13 +134,28 @@ class DraftBatch {
       };
 }
 
-/// A batch repeats an existing one when it reuses a name, or the same court + time on an overlapping day.
-String? findDuplicateBatch(List<DraftBatch> existing, {required String name, required String courtId, required String startTime, required String endTime, required List<int> days}) {
+/// A batch's Coaching Days Per Week must match the program's Sessions Per Week exactly: 3 sessions a week means exactly 3 days (not 2,
+/// not 4). Null when they match, or when there is no Sessions Per Week to compare with.
+String? daysPerWeekError(List<int> days, int? sessionsPerWeek) {
+  if (sessionsPerWeek == null || sessionsPerWeek <= 0 || days.length == sessionsPerWeek) return null;
+  final n = sessionsPerWeek;
+  return 'Select exactly $n ${n == 1 ? 'day' : 'days'} to match $n ${n == 1 ? 'session' : 'sessions'} per week. You have selected ${days.length}.';
+}
+
+/// A new batch clashes with one already added when it reuses a name, or uses the SAME COURT on a shared day at an overlapping time
+/// (touching times are fine). Different courts at the same time are fine — two courts can run two batches side by side. Until a
+/// court is chosen there is nothing to compare, so only the name is checked.
+String? findDuplicateBatch(List<DraftBatch> existing, {required String name, String? courtId, required String startTime, required String endTime, required List<int> days}) {
   final n = name.trim().toLowerCase();
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   for (final b in existing) {
-    if (b.name.trim().toLowerCase() == n) return 'A batch named "${b.name}" already exists.';
-    final sameSlot = b.courtId == courtId && b.startTime == startTime && b.endTime == endTime;
-    if (sameSlot && b.daysOfWeek.any(days.contains)) return '"${b.name}" already uses this court, time and day.';
+    if (n.isNotEmpty && b.name.trim().toLowerCase() == n) return 'A batch named "${b.name}" already exists.';
+    if (courtId == null || courtId.isEmpty || b.courtId != courtId) continue;
+    final shared = b.daysOfWeek.where(days.contains).toList();
+    final overlap = b.startTime.compareTo(endTime) < 0 && startTime.compareTo(b.endTime) < 0;
+    if (shared.isNotEmpty && overlap) {
+      return '"${b.name}" already uses this court on ${shared.map((d) => dayNames[d]).join(', ')} at ${b.startTime}–${b.endTime}. Choose another court, day or time.';
+    }
   }
   return null;
 }

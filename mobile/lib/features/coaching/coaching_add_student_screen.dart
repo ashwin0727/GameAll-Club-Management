@@ -17,6 +17,7 @@ import '../../data/models/membership.dart';
 import '../../data/repositories/membership_repository.dart';
 import '../../data/repositories/repository_providers.dart';
 import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/top_notice.dart';
 import '../../shared/widgets/app_card.dart';
 import '../authentication/session_controller.dart';
 import '../staff/staff_common.dart';
@@ -246,18 +247,27 @@ class _CoachingAddStudentScreenState extends ConsumerState<CoachingAddStudentScr
       // program ends; the batch's coach and the program's end date are filled in by the database.
       final included = program.isMembershipIncluded;
       final cycles = program.isMonthly ? (_cycles ?? 1) : 1;
+      final totalMinor = included ? 0 : program.chargeMinor * cycles;
       final id = await ref.read(coachingRepositoryProvider).createEnrollment(
             facilityId: fid,
             memberId: member.id,
             programId: program.id,
             batchId: _batchId,
             startDate: _iso(_startDate),
-            priceMinor: included ? 0 : program.chargeMinor * cycles,
+            priceMinor: totalMinor,
             pricingType: included ? 'MEMBERSHIP_INCLUDED' : 'STANDARD',
           );
 
-      // 3 — payment happens on the enrollment's Payments tab.
-      if (mounted) context.pushReplacement('${AppRoutes.coachingEnrollments}/$id?tab=payments');
+      // 3 — payment happens on the enrollment's Payments tab. A program with no fee (or one included in a membership) has nothing
+      // to pay, so it goes straight to the enrolled student (the success view) without the payment step.
+      if (mounted) {
+        if (totalMinor <= 0) {
+          showTopNotice(context, 'Student enrolled successfully');
+          context.pushReplacement('${AppRoutes.coachingEnrollments}/$id');
+        } else {
+          context.pushReplacement('${AppRoutes.coachingEnrollments}/$id?tab=payments');
+        }
+      }
     } on AppException catch (e) {
       if (mounted) {
         setState(() {
@@ -266,6 +276,13 @@ class _CoachingAddStudentScreenState extends ConsumerState<CoachingAddStudentScr
         });
       }
     }
+  }
+
+  /// True once a program is chosen and there is nothing to pay for it.
+  bool get _noFee {
+    final p = _program;
+    if (p == null) return false;
+    return p.isMembershipIncluded || p.chargeMinor * (p.isMonthly ? (_cycles ?? 1) : 1) <= 0;
   }
 
   @override
@@ -296,7 +313,7 @@ class _CoachingAddStudentScreenState extends ConsumerState<CoachingAddStudentScr
             ],
             const SizedBox(height: AppSpacing.lg),
             PrimaryButton(
-              label: 'Enroll & Continue to Payment',
+              label: _noFee ? 'Enroll Student' : 'Enroll & Continue to Payment',
               loadingLabel: 'Enrolling…',
               isLoading: _saving,
               onPressed: _submit,

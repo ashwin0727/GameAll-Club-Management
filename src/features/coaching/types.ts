@@ -532,6 +532,29 @@ export interface SessionRow {
   enrolledCount: number;
   status: SessionStatus;
   sessionType: ProgramType;
+  /** The batch this session belongs to (null for a one-off session), so a page can name it instead of the program (migration 0214). */
+  batchId?: string | null;
+  batchName?: string | null;
+}
+
+/** One entry on the Sessions page: a batch with its timings (migration 0212). */
+export interface SessionBatch {
+  batchId: string;
+  batchName: string;
+  programId: string;
+  programName: string;
+  daysOfWeek: number[];
+  startTime: string;
+  endTime: string;
+  courtId: string;
+  courtName: string;
+  coachId: string | null;
+  coachName: string | null;
+  programStartDate: string | null;
+  programEndDate: string | null;
+  programStatus: ProgramStatus;
+  upcomingCount: number;
+  totalCount: number;
 }
 
 export interface SessionPage {

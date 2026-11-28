@@ -51,7 +51,7 @@ export function ProgramPreviewPanel({ form, sportName }: { form: ProgramWizardFo
         </div>
       </Card>
 
-      {(form.step === "Program Details" || form.step === "Schedule & Batches") && (
+      {(form.step === "Program Details" || form.step === "Batches") && (
         <Card className="p-4">
           <h2 className="text-sm font-semibold">Program Summary</h2>
           <dl className="mt-3 space-y-2 text-sm">
@@ -66,19 +66,19 @@ export function ProgramPreviewPanel({ form, sportName }: { form: ProgramWizardFo
         </Card>
       )}
 
-      {form.step === "Schedule & Batches" && (
+      {form.step === "Batches" && (
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">Batches Summary</h2>
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Users className="h-3.5 w-3.5" aria-hidden /> {form.batches.length} Batches
+              <Users className="h-3.5 w-3.5" aria-hidden /> {form.draftBatches.length} Batches
             </span>
           </div>
-          {form.batches.length === 0 ? (
+          {form.draftBatches.length === 0 ? (
             <p className="mt-3 text-xs text-muted-foreground">No batches added yet.</p>
           ) : (
             <ul className="mt-3 space-y-2">
-              {form.batches.map((b, i) => (
+              {form.draftBatches.map((b, i) => (
                 <li key={i} className="rounded-lg border border-border p-2 text-xs">
                   <p className="font-medium">{b.name}</p>
                   <p className="text-muted-foreground">

@@ -347,7 +347,8 @@ export function AddStudentWizardPage() {
         pricingType: program?.isMembershipIncluded ? "MEMBERSHIP_INCLUDED" : "STANDARD",
       });
       setEnrollmentId(id);
-      setStep("Payment");
+      // A program with no fee (or one included in a membership) has nothing to pay: skip the Payment page.
+      setStep(totalPayableMinor <= 0 ? "Success" : "Payment");
     } catch (e) {
       setError(e instanceof ServiceError ? e.message : "Could not create the enrollment.");
     } finally {
@@ -990,7 +991,7 @@ export function AddStudentWizardPage() {
             )}
             {step === "Review & Confirm" && (
               <button type="button" disabled={busy} onClick={() => void confirmEnrollment()} className="h-10 rounded-lg bg-[#4817C2] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-                {busy ? "Enrolling…" : "Continue to Payment"}
+                {busy ? "Enrolling…" : totalPayableMinor <= 0 ? "Enroll Student" : "Continue to Payment"}
               </button>
             )}
           </div>

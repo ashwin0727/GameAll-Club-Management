@@ -37,12 +37,30 @@ enum CoachStatus {
 }
 
 enum ProgramStatus {
+  draft,
   active,
+  paused,
+  completed,
+  archived,
   inactive;
 
-  static ProgramStatus fromJson(String? v) => v == 'INACTIVE' ? ProgramStatus.inactive : ProgramStatus.active;
-  String toJson() => this == ProgramStatus.inactive ? 'INACTIVE' : 'ACTIVE';
-  String get label => this == ProgramStatus.inactive ? 'Inactive' : 'Active';
+  static ProgramStatus fromJson(String? v) => switch (v) {
+        'DRAFT' => ProgramStatus.draft,
+        'PAUSED' => ProgramStatus.paused,
+        'COMPLETED' => ProgramStatus.completed,
+        'ARCHIVED' => ProgramStatus.archived,
+        'INACTIVE' => ProgramStatus.inactive,
+        _ => ProgramStatus.active,
+      };
+  String toJson() => name.toUpperCase();
+  String get label => switch (this) {
+        ProgramStatus.draft => 'Draft',
+        ProgramStatus.paused => 'Paused',
+        ProgramStatus.completed => 'Completed',
+        ProgramStatus.archived => 'Archived',
+        ProgramStatus.inactive => 'Inactive',
+        ProgramStatus.active => 'Active',
+      };
 }
 
 enum SessionStatus {
@@ -584,6 +602,8 @@ class ProgramRow {
     required this.status,
     required this.studentCount,
     required this.scheduledSessionCount,
+    this.startDate,
+    this.endDate,
   });
   final String id;
   final String name;
@@ -598,6 +618,10 @@ class ProgramRow {
   final ProgramStatus status;
   final int studentCount;
   final int scheduledSessionCount;
+
+  /// ISO dates (yyyy-MM-dd); either may be unset.
+  final String? startDate;
+  final String? endDate;
   factory ProgramRow.fromJson(Map<String, dynamic> j) => ProgramRow(
         id: j['id'] as String,
         name: j['name'] as String,
@@ -612,6 +636,8 @@ class ProgramRow {
         status: ProgramStatus.fromJson(j['status'] as String?),
         studentCount: _int(j['student_count']),
         scheduledSessionCount: _int(j['scheduled_session_count']),
+        startDate: j['start_date'] as String?,
+        endDate: j['end_date'] as String?,
       );
 }
 
@@ -699,6 +725,7 @@ class ProgramDetail {
   const ProgramDetail({
     required this.id,
     required this.name,
+    this.facilitySportId,
     required this.level,
     required this.ageGroup,
     required this.category,
@@ -726,6 +753,9 @@ class ProgramDetail {
   });
   final String id;
   final String name;
+
+  /// The sport the program is for (its batches use that sport's courts).
+  final String? facilitySportId;
   final String level;
   final String ageGroup;
   final String category;
@@ -769,6 +799,7 @@ class ProgramDetail {
   ProgramDetail withFeeType(String value) => ProgramDetail(
         id: id,
         name: name,
+        facilitySportId: facilitySportId,
         level: level,
         ageGroup: ageGroup,
         category: category,
@@ -800,6 +831,7 @@ class ProgramDetail {
     return ProgramDetail(
       id: j['id'] as String,
       name: j['name'] as String,
+      facilitySportId: j['facilitySportId'] as String?,
       level: j['level'] as String? ?? '',
       ageGroup: j['ageGroup'] as String? ?? '',
       category: j['category'] as String? ?? '',
@@ -913,6 +945,7 @@ class SessionRow {
     required this.capacity,
     required this.enrolledCount,
     required this.status,
+    this.batchName,
   });
   final String id;
   final String programId;
@@ -926,6 +959,13 @@ class SessionRow {
   final int capacity;
   final int enrolledCount;
   final SessionStatus status;
+
+  /// The batch this session belongs to, or null for a one-off session (migration 0214).
+  final String? batchName;
+
+  /// What a schedule shows for the session: the batch's name, not the program's (two batches of one program would otherwise
+  /// look like the same program twice).
+  String get title => batchName ?? programName;
   factory SessionRow.fromJson(Map<String, dynamic> j) => SessionRow(
         id: j['id'] as String,
         programId: j['program_id'] as String? ?? '',
@@ -939,6 +979,7 @@ class SessionRow {
         capacity: _int(j['capacity']),
         enrolledCount: _int(j['enrolled_count']),
         status: SessionStatus.fromJson(j['status'] as String?),
+        batchName: j['batch_name'] as String?,
       );
 }
 
@@ -950,6 +991,80 @@ class SessionPage {
         sessions: rows.map(SessionRow.fromJson).toList(),
         totalCount: rows.isEmpty ? 0 : _int(rows.first['total_count']),
       );
+}
+
+/// One entry on the Sessions screen: a batch with its timings (migration 0212). A batch whose program has not started
+/// is never returned.
+class SessionBatch {
+  const SessionBatch({
+    required this.batchId,
+    required this.batchName,
+    required this.programId,
+    required this.programName,
+    required this.daysOfWeek,
+    required this.startTime,
+    required this.endTime,
+    required this.courtName,
+    required this.coachName,
+    required this.programStartDate,
+    required this.programEndDate,
+    required this.programStatus,
+    required this.upcomingCount,
+    required this.totalCount,
+  });
+  final String batchId;
+  final String batchName;
+  final String programId;
+  final String programName;
+
+  /// 0 = Sunday … 6 = Saturday.
+  final List<int> daysOfWeek;
+  final String startTime; // HH:MM[:SS]
+  final String endTime;
+  final String courtName;
+  final String? coachName;
+  final String? programStartDate;
+  final String? programEndDate;
+  final String programStatus;
+  final int upcomingCount;
+  final int totalCount;
+
+  factory SessionBatch.fromJson(Map<String, dynamic> j) => SessionBatch(
+        batchId: j['batch_id'] as String,
+        batchName: j['batch_name'] as String? ?? '',
+        programId: j['program_id'] as String? ?? '',
+        programName: j['program_name'] as String? ?? '',
+        daysOfWeek: ((j['days_of_week'] as List?) ?? const []).map((e) => (e as num).toInt()).toList(),
+        startTime: j['start_time'] as String? ?? '00:00',
+        endTime: j['end_time'] as String? ?? '00:00',
+        courtName: j['court_name'] as String? ?? '',
+        coachName: j['coach_name'] as String?,
+        programStartDate: j['program_start_date'] as String?,
+        programEndDate: j['program_end_date'] as String?,
+        programStatus: j['program_status'] as String? ?? 'ACTIVE',
+        upcomingCount: _int(j['upcoming_count']),
+        totalCount: _int(j['total_count']),
+      );
+
+  /// "Mon, Wed, Fri · 4:00 PM – 5:00 PM"
+  String get timingLabel => batchTimingLabel(daysOfWeek, startTime, endTime);
+}
+
+const _dayShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/// "16:00" or "16:00:00" → "4:00 PM" (a batch's clock time, which has no date).
+String clockLabel(String hhmm) {
+  final parts = hhmm.split(':');
+  final h = int.tryParse(parts.first) ?? 0;
+  final m = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+  final hour12 = h % 12 == 0 ? 12 : h % 12;
+  return '$hour12:${m.toString().padLeft(2, '0')} ${h >= 12 ? 'PM' : 'AM'}';
+}
+
+/// "Mon, Wed, Fri · 4:00 PM – 5:00 PM"
+String batchTimingLabel(List<int> days, String startTime, String endTime) {
+  final sorted = [...days]..sort();
+  return '${sorted.map((d) => _dayShort[d]).join(', ')} · ${clockLabel(startTime)} – ${clockLabel(endTime)}';
 }
 
 class SessionStudent {

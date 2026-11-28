@@ -20,6 +20,7 @@ import '../../shared/widgets/states.dart';
 import '../authentication/session_controller.dart';
 import '../staff/staff_common.dart';
 import 'coaching_common.dart';
+import 'program_lifecycle.dart';
 
 /// Coaching → Programs — mirrors src/features/coaching/components/programs-page.tsx.
 class CoachingProgramsScreen extends ConsumerStatefulWidget {
@@ -190,7 +191,10 @@ class _CoachingProgramsScreenState extends ConsumerState<CoachingProgramsScreen>
           },
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
               children: [
                 Expanded(
                   child: Column(
@@ -223,10 +227,33 @@ class _CoachingProgramsScreenState extends ConsumerState<CoachingProgramsScreen>
                 ),
               ],
             ),
+                ..._lifecycleButton(p),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  /// Start (before the program has begun) or End (while it runs); nothing once it has ended or without permission.
+  List<Widget> _lifecycleButton(ProgramRow p) {
+    final action = programLifecycleAction(status: p.status, startDate: p.startDate);
+    if (action == null || !ref.read(sessionControllerProvider).can('COACHING_MANAGE_PROGRAMS')) return const [];
+    Future<void> run() async {
+      final changed = await runProgramLifecycle(context, ref, action: action, programId: p.id, name: p.name, startDate: p.startDate);
+      if (changed && mounted) _load();
+    }
+
+    return [
+      const SizedBox(height: AppSpacing.sm),
+      Align(
+        alignment: Alignment.centerRight,
+        child: action == ProgramLifecycleAction.start
+            ? FilledButton(onPressed: run, child: const Text('Start'))
+            : OutlinedButton(onPressed: run, child: const Text('End')),
+      ),
+    ];
   }
 }
 

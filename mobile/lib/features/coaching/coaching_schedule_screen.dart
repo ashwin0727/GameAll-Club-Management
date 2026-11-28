@@ -159,7 +159,7 @@ class _CoachingScheduleScreenState extends ConsumerState<CoachingScheduleScreen>
                                                     child: Column(
                                                       crossAxisAlignment: CrossAxisAlignment.start,
                                                       children: [
-                                                        Text('${coachTime(s.startAt)} · ${s.programName}',
+                                                        Text('${coachTime(s.startAt)} · ${s.title}',
                                                             style: AppTypography.rowTitle(context)),
                                                         Text(
                                                           '${s.coachName} · ${s.courtName} · ${s.enrolledCount}/${s.enrolledCount > s.capacity ? s.enrolledCount : s.capacity}',

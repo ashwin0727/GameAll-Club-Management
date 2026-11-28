@@ -5,7 +5,7 @@ import { ServiceError } from "@/services/shared/service-error";
 import { getCoachingService } from "@/services/coaching";
 import type { CreateProgramInput, DraftProgramBatch, ProgramFeeType, ProgramPaymentMode, ProgramType } from "@/features/coaching/types";
 
-export const PROGRAM_STEPS = ["Basic Information", "Program Details", "Schedule & Batches", "Pricing & Settings", "Review & Create"] as const;
+export const PROGRAM_STEPS = ["Basic Information", "Program Details", "Batches", "Pricing & Settings", "Review & Create"] as const;
 export type ProgramStep = (typeof PROGRAM_STEPS)[number];
 
 export const AGE_GROUPS = ["4-6", "7-10", "11-14", "15-18", "Adults", "All Ages"];
@@ -61,12 +61,71 @@ export const DAY_LABELS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMAGE_ACCEPT = ["image/jpeg", "image/png", "image/webp"];
 
-export interface WeeklyScheduleDraft {
+/** One batch section on the Batches step. The first one is the default and always there; more can be added and removed. */
+export interface BatchDraft {
+  name: string;
+  /** The days of the week this batch coaches on (0 = Sunday). */
   daysOfWeek: number[];
   startTime: string;
   endTime: string;
   courtId: string;
+  /** "" = no specific coach. */
   coachId: string;
+}
+
+export function emptyBatchDraft(): BatchDraft {
+  return { name: "", daysOfWeek: [], startTime: "16:00", endTime: "17:00", courtId: "", coachId: "" };
+}
+
+/** Everything a batch needs before the program can be created. */
+export function isBatchComplete(b: BatchDraft): boolean {
+  return b.name.trim() !== "" && b.daysOfWeek.length > 0 && Boolean(b.courtId) && b.endTime > b.startTime;
+}
+
+/**
+ * A batch's Coaching Days Per Week must match the program's Sessions Per Week exactly: 3 sessions a week means exactly 3 days
+ * (not 2, not 4). Null when they match, or when there is no Sessions Per Week to compare with.
+ */
+export function daysPerWeekError(days: number[], sessionsPerWeek: number | null | undefined): string | null {
+  if (!sessionsPerWeek || days.length === sessionsPerWeek) return null;
+  const n = sessionsPerWeek;
+  return `Select exactly ${n} ${n === 1 ? "day" : "days"} to match ${n} ${n === 1 ? "session" : "sessions"} per week. You have selected ${days.length}.`;
+}
+
+/**
+ * What is wrong with batch \`index\`, or null: the number of days doesn't match Sessions Per Week, a bad time, or a clash with an earlier
+ * batch (the same court on a shared day at an overlapping time, or the same name).
+ */
+export function batchDraftError(batches: BatchDraft[], index: number, sessionsPerWeek?: number | null): string | null {
+  const b = batches[index];
+  if (!b) return null;
+  const days = daysPerWeekError(b.daysOfWeek, sessionsPerWeek);
+  if (days) return days;
+  if (b.endTime <= b.startTime) return "The end time must be after the start time.";
+  if (b.daysOfWeek.length === 0) return null;
+  return findBatchConflict(batches.slice(0, index), b);
+}
+
+type BatchSlot = { name: string; daysOfWeek: number[]; startTime: string; endTime: string; courtId?: string };
+
+/**
+ * A new batch clashes with one already in the list when it uses the SAME COURT on a shared day at an overlapping time (touching is
+ * fine). Different courts at the same time are fine — a venue with two courts can run two batches side by side. A repeated batch name
+ * also clashes. Until a court is chosen there is nothing to compare, so only the name is checked.
+ */
+export function findBatchConflict(existing: BatchSlot[], candidate: BatchSlot): string | null {
+  const name = candidate.name.trim().toLowerCase();
+  for (const b of existing) {
+    if (name && b.name.trim().toLowerCase() === name) return `A batch named "${b.name}" already exists.`;
+    if (!candidate.courtId || b.courtId !== candidate.courtId) continue;
+    const sharedDay = b.daysOfWeek.some((d) => candidate.daysOfWeek.includes(d));
+    const overlap = b.startTime.slice(0, 5) < candidate.endTime.slice(0, 5) && candidate.startTime.slice(0, 5) < b.endTime.slice(0, 5);
+    if (sharedDay && overlap) {
+      const days = b.daysOfWeek.filter((d) => candidate.daysOfWeek.includes(d)).map((d) => DAY_LABELS_SHORT[d]).join(", ");
+      return `"${b.name}" already uses this court on ${days} at ${b.startTime.slice(0, 5)}–${b.endTime.slice(0, 5)}. Choose another court, day or time.`;
+    }
+  }
+  return null;
 }
 
 function todayIso(): string {
@@ -116,15 +175,8 @@ export function useProgramWizardForm(facilityId: string | null) {
   const [minCapacity, setMinCapacity] = useState("");
   const [sessionFormat, setSessionFormat] = useState("");
 
-  // Step 3 — Schedule & Batches
-  const [weeklySchedule, setWeeklySchedule] = useState<WeeklyScheduleDraft>({
-    daysOfWeek: [1, 3, 5],
-    startTime: "16:00",
-    endTime: "17:00",
-    courtId: "",
-    coachId: "",
-  });
-  const [batches, setBatches] = useState<DraftProgramBatch[]>([]);
+  // Step 3 — Batches: a default batch is always there; "Add Another Batch" adds more (each can be removed, the default can't).
+  const [batches, setBatches] = useState<BatchDraft[]>(() => [emptyBatchDraft()]);
 
   // Step 4 — Pricing & Settings
   const [feeStructure, setFeeStructure] = useState<"SINGLE" | "PER_SESSION">("SINGLE");
@@ -149,7 +201,9 @@ export function useProgramWizardForm(facilityId: string | null) {
   const [enrollmentDeadlineEnabled, setEnrollmentDeadlineEnabled] = useState(false);
   const [enrollmentDeadline, setEnrollmentDeadline] = useState("");
 
-  const endDate = durationWeeks === "custom" ? customEndDate : addWeeksIso(startDate, Number(durationWeeks));
+  // Start and End dates are optional: whatever is shown here is worked out from the start date and the
+  // duration, the owner can change the start date, and either can be left blank (Start fills them in).
+  const endDate = durationWeeks === "custom" ? customEndDate : startDate ? addWeeksIso(startDate, Number(durationWeeks)) : "";
 
   function toggleHighlight(list: string[], setList: (v: string[]) => void, value: string) {
     setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
@@ -173,10 +227,15 @@ export function useProgramWizardForm(facilityId: string | null) {
     });
   }
 
-  function addBatch(batch: DraftProgramBatch) {
-    setBatches((b) => [...b, batch]);
+  function addBatch() {
+    setBatches((b) => [...b, emptyBatchDraft()]);
   }
+  function updateBatch(index: number, patch: Partial<BatchDraft>) {
+    setBatches((b) => b.map((x, i) => (i === index ? { ...x, ...patch } : x)));
+  }
+  /** The default (first) batch can't be removed. */
   function removeBatch(index: number) {
+    if (index === 0) return;
     setBatches((b) => b.filter((_, i) => i !== index));
   }
 
@@ -204,12 +263,18 @@ export function useProgramWizardForm(facilityId: string | null) {
     effectiveSessionDuration > 0 &&
     Number(maxCapacity) > 0 &&
     (!minCapacity.trim() || Number(minCapacity) <= Number(maxCapacity)) &&
-    Boolean(startDate) &&
-    (durationWeeks !== "custom" || Boolean(customEndDate)) &&
-    (durationWeeks === "custom" ? customEndDate >= startDate : true);
-  // Exactly one batch — a program's schedule is a single day/time/court/coach combination, not a
-  // list of alternatives.
-  const step3Valid = batches.length === 1;
+    (!startDate || !customEndDate || durationWeeks !== "custom" || customEndDate >= startDate);
+  // Every batch is filled in, and no two share a day at the same time (see batchDraftError).
+  const step3Valid = batches.length >= 1 && batches.every((b, i) => isBatchComplete(b) && batchDraftError(batches, i, sessionsPerWeek) === null);
+  const draftBatches: DraftProgramBatch[] = batches.filter(isBatchComplete).map((b) => ({
+    name: b.name.trim(),
+    daysOfWeek: [...b.daysOfWeek].sort(),
+    startTime: b.startTime,
+    endTime: b.endTime,
+    capacity: Number(maxCapacity) || 1,
+    courtId: b.courtId,
+    coachId: b.coachId || null,
+  }));
   const step4Valid =
     priceInr >= 0 &&
     (feeType === "ONE_TIME" || priceInr > 0) &&
@@ -245,8 +310,9 @@ export function useProgramWizardForm(facilityId: string | null) {
       sessionsPerWeek,
       defaultCapacity: Number(maxCapacity),
       minCapacity: minCapacity.trim() ? Number(minCapacity) : null,
-      startDate,
-      endDate,
+      startDate: startDate || null,
+      endDate: endDate || null,
+      sessionCount: totalSessionsInProgram > 0 ? totalSessionsInProgram : null,
       sessionFormat: sessionFormat.trim() || null,
       // Stored as the base per-student fee (before discount/tax) regardless of how it was entered
       // — a Per Session Fee is already multiplied out to the program's real total sessions here.
@@ -264,7 +330,7 @@ export function useProgramWizardForm(facilityId: string | null) {
       visibleInBooking,
       enrollmentDeadline: enrollmentDeadlineEnabled && enrollmentDeadline.trim() ? enrollmentDeadline : null,
       status,
-      batches,
+      batches: draftBatches,
     };
   }
 
@@ -338,10 +404,10 @@ export function useProgramWizardForm(facilityId: string | null) {
     setMinCapacity,
     sessionFormat,
     setSessionFormat,
-    weeklySchedule,
-    setWeeklySchedule,
     batches,
+    draftBatches,
     addBatch,
+    updateBatch,
     removeBatch,
     feeStructure,
     setFeeStructure,

@@ -68,20 +68,43 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
   final _customMinutes = TextEditingController();
   int _sessionsPerWeek = 3;
   String _durationWeeks = '12';
-  DateTime _startDate = DateTime.now();
+  DateTime? _startDate = DateTime.now(); // optional: it can be cleared, and Start fills it in
   DateTime? _customEnd;
   final _maxCapacity = TextEditingController(text: '20');
   final _minCapacity = TextEditingController();
   final _sessionFormat = TextEditingController();
 
-  // Step 3
-  final Set<int> _days = {1, 3, 5};
-  TimeOfDay _start = const TimeOfDay(hour: 16, minute: 0);
-  TimeOfDay _end = const TimeOfDay(hour: 17, minute: 0);
-  String? _courtId;
-  String? _coachId;
-  final _batchName = TextEditingController();
-  final List<DraftBatch> _batches = [];
+  // Step 3 — Batches: a default batch is always there; "Add Another Batch" adds more (each can be removed, the default can't).
+  final List<_BatchEntry> _entries = [_BatchEntry()];
+
+  /// The completed batches, as the database takes them.
+  List<DraftBatch> get _batches => [
+        for (final e in _entries)
+          if (_entryComplete(e)) _draft(e),
+      ];
+
+  DraftBatch _draft(_BatchEntry e) => DraftBatch(
+        name: e.name.text.trim(),
+        daysOfWeek: ([...e.days]..sort()),
+        startTime: _hhmm(e.start),
+        endTime: _hhmm(e.end),
+        capacity: int.tryParse(_maxCapacity.text.trim()) ?? 1,
+        courtId: e.courtId ?? '',
+        coachId: e.coachId,
+      );
+
+  bool _entryComplete(_BatchEntry e) =>
+      e.name.text.trim().isNotEmpty && e.days.isNotEmpty && e.courtId != null && (e.end.hour * 60 + e.end.minute) > (e.start.hour * 60 + e.start.minute);
+
+  /// What is wrong with batch [i], or null: a bad time, or a clash with an earlier batch.
+  String? _entryError(int i) {
+    final e = _entries[i];
+    final days = daysPerWeekError(e.days.toList(), _sessionsPerWeek);
+    if (days != null) return days;
+    if ((e.end.hour * 60 + e.end.minute) <= (e.start.hour * 60 + e.start.minute)) return 'The end time must be after the start time.';
+    if (e.days.isEmpty) return null;
+    return findDuplicateBatch([for (var j = 0; j < i; j++) _draft(_entries[j])], name: e.name.text, courtId: e.courtId, startTime: _hhmm(e.start), endTime: _hhmm(e.end), days: e.days.toList());
+  }
 
   // Step 4
   String _feeType = 'ONE_TIME';
@@ -104,7 +127,7 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
   DateTime? _deadline;
 
   List<TextEditingController> get _controllers =>
-      [_name, _description, _highlightInput, _customMinutes, _maxCapacity, _minCapacity, _sessionFormat, _batchName, _fee, _earlyBird, _taxPercent, _paymentNotes];
+      [_name, _description, _highlightInput, _customMinutes, _maxCapacity, _minCapacity, _sessionFormat, _fee, _earlyBird, _taxPercent, _paymentNotes];
 
   @override
   void initState() {
@@ -119,6 +142,9 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
   void dispose() {
     for (final c in _controllers) {
       c.dispose();
+    }
+    for (final e in _entries) {
+      e.name.dispose();
     }
     super.dispose();
   }
@@ -158,7 +184,7 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
   List<PlayingArea> get _courts => _areas.where((a) => a.facilitySportId == _sportId).toList();
   int get _effectiveDuration => _sessionDuration == 'custom' ? (int.tryParse(_customMinutes.text.trim()) ?? 0) : int.parse(_sessionDuration);
   int get _weeks => weeksInProgram(durationWeeks: _durationWeeks, start: _startDate, customEnd: _customEnd);
-  String get _endIso => _durationWeeks == 'custom' ? (_customEnd == null ? '' : _iso(_customEnd!)) : addWeeksIso(_startDate, int.parse(_durationWeeks));
+  String get _endIso => _durationWeeks == 'custom' ? (_customEnd == null ? '' : _iso(_customEnd!)) : (_startDate == null ? '' : addWeeksIso(_startDate!, int.parse(_durationWeeks)));
   num get _price => num.tryParse(_fee.text.trim()) ?? 0;
   num get _discount => num.tryParse(_earlyBird.text.trim()) ?? 0;
   ProgramFee get _feeCalc => computeProgramFee(
@@ -178,10 +204,10 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
     return _effectiveDuration > 0 &&
         max > 0 &&
         (min == null || min <= max) &&
-        (_durationWeeks != 'custom' || (_customEnd != null && !_customEnd!.isBefore(_startDate)));
+        (_startDate == null || _customEnd == null || _durationWeeks != 'custom' || !_customEnd!.isBefore(_startDate!));
   }
 
-  bool get _step3Valid => _batches.length == 1;
+  bool get _step3Valid => [for (var i = 0; i < _entries.length; i++) _entryComplete(_entries[i]) && _entryError(i) == null].every((ok) => ok);
   bool get _step4Valid {
     final monthly = _feeType == 'MONTHLY';
     return _price >= 0 && (!monthly || _price > 0) && _discount <= _feeCalc.baseInr && (!_deadlineOn || _deadline != null);
@@ -199,29 +225,6 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
   String _hhmm(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
   String _date(DateTime? d) => d == null ? '-' : DateFormat('d MMM yyyy').format(d);
   String _inr(num v) => Formatters.currencyInr(v.round());
-
-  String? get _batchDuplicate => _batchName.text.trim().isEmpty || _courtId == null
-      ? null
-      : findDuplicateBatch(_batches, name: _batchName.text, courtId: _courtId!, startTime: _hhmm(_start), endTime: _hhmm(_end), days: _days.toList());
-
-  bool get _canAddBatch =>
-      _batchName.text.trim().isNotEmpty && _days.isNotEmpty && _courtId != null && _batchDuplicate == null && (_start.hour * 60 + _start.minute) < (_end.hour * 60 + _end.minute);
-
-  void _addBatch() {
-    if (!_canAddBatch) return;
-    setState(() {
-      _batches.add(DraftBatch(
-        name: _batchName.text.trim(),
-        daysOfWeek: ([..._days]..sort()),
-        startTime: _hhmm(_start),
-        endTime: _hhmm(_end),
-        capacity: int.tryParse(_maxCapacity.text.trim()) ?? 1,
-        courtId: _courtId!,
-        coachId: _coachId,
-      ));
-      _batchName.clear();
-    });
-  }
 
   Future<void> _pickImage() async {
     setState(() => _imageError = null);
@@ -293,7 +296,7 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
             defaultCapacity: max,
             minCapacity: _minCapacity.text.trim().isEmpty ? null : int.parse(_minCapacity.text.trim()),
             sessionsPerWeek: _sessionsPerWeek,
-            startDate: _iso(_startDate),
+            startDate: _startDate == null ? null : _iso(_startDate!),
             endDate: _endIso.isEmpty ? null : _endIso,
             programType: _programType,
             programStructure: _highlights,
@@ -498,8 +501,9 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
           items: [for (final s in _sports) DropdownMenuItem(value: s.id, child: Text(s.name))],
           onChanged: (v) => setState(() {
             _sportId = v;
-            _courtId = null;
-            _batches.clear();
+            for (final e in _entries) {
+              e.courtId = null; // courts belong to a sport
+            }
           }),
         ),
         _gap(AppSpacing.sm),
@@ -567,14 +571,14 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
       _label('Sessions Per Week', required: true),
       Wrap(spacing: AppSpacing.sm, children: [for (final n in sessionsPerWeekChoices) _choice(t, '$n', _sessionsPerWeek == n, () => setState(() => _sessionsPerWeek = n))]),
       _gap(),
-      _label('Program Duration', required: true),
+      _label('Program Duration'),
       Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.xs, children: [
         for (final d in programDurations) _choice(t, d.label, _durationWeeks == d.value, () => setState(() => _durationWeeks = d.value)),
       ]),
       _gap(),
       Row(children: [
         Expanded(
-          child: _dateField('Start Date *', _startDate, () async {
+          child: _dateField('Start Date (optional)', _startDate, () async {
             final d = await _pickDate(_startDate, first: DateTime.now().subtract(const Duration(days: 1)));
             if (d != null) setState(() => _startDate = d);
           }),
@@ -582,7 +586,7 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: _durationWeeks == 'custom'
-              ? _dateField('End Date *', _customEnd, () async {
+              ? _dateField('End Date (optional)', _customEnd, () async {
                   final d = await _pickDate(_customEnd, first: _startDate);
                   if (d != null) setState(() => _customEnd = d);
                 })
@@ -615,78 +619,89 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
   List<Widget> _schedule(AppColorTokens t) {
     final courts = _courts;
     return [
-      if (_batches.isEmpty) ...[
-        _label('Weekly Schedule', required: true),
-        _hint(t, "A program has exactly one batch. Its day / time / court / coach schedule."),
-        _gap(AppSpacing.sm),
-        Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: [
-          for (var d = 0; d < 7; d++)
-            FilterChip(
-              label: Text(dayLabelsShort[d]),
-              selected: _days.contains(d),
-              showCheckmark: false,
-              onSelected: (on) => setState(() => on ? _days.add(d) : _days.remove(d)),
-            ),
-        ]),
-        _gap(),
-        Row(children: [
-          Expanded(child: _timeField('Start Time *', _start, (v) => setState(() => _start = v))),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(child: _timeField('End Time *', _end, (v) => setState(() => _end = v))),
-        ]),
-        _gap(AppSpacing.sm),
-        AppDropdown<String>(
-          initialValue: _courtId,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: 'Court *', helperText: courts.isEmpty ? 'No active courts for ${_sportName ?? 'this sport'}.' : null),
-          items: [for (final c in courts) DropdownMenuItem(value: c.id, child: Text(c.name, overflow: TextOverflow.ellipsis))],
-          onChanged: (v) => setState(() => _courtId = v),
-        ),
-        _gap(AppSpacing.sm),
-        AppDropdown<String>(
-          initialValue: _coachId,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Coach'),
-          items: [
-            const DropdownMenuItem(value: null, child: Text('No Specific Coach')),
-            for (final c in _coaches) DropdownMenuItem(value: c.id, child: Text(c.name, overflow: TextOverflow.ellipsis)),
-          ],
-          onChanged: (v) => setState(() => _coachId = v),
-        ),
-        _gap(AppSpacing.sm),
-        Row(children: [
-          Expanded(child: TextField(controller: _batchName, decoration: const InputDecoration(labelText: 'Batch Name', hintText: 'e.g. Morning Batch'))),
-          const SizedBox(width: AppSpacing.sm),
-          OutlinedButton(onPressed: _canAddBatch ? _addBatch : null, child: const Text('Add Batch')),
-        ]),
-        if (_batchDuplicate != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_batchDuplicate!, style: TextStyle(fontSize: 12, color: t.destructive))),
-        _gap(),
-      ],
-      _label('Batches', required: true),
-      if (_batches.isEmpty)
-        Text('No batch added yet, a batch is required before you can continue.', style: TextStyle(color: t.textSecondary))
-      else
-        for (var i = 0; i < _batches.length; i++)
-          Container(
-            margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(border: Border.all(color: t.borderColor), borderRadius: BorderRadius.circular(AppRadius.md)),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_batches[i].name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(
-                    '${_batches[i].daysOfWeek.map((d) => dayLabelsShort[d]).join(', ')} · ${_batches[i].startTime}–${_batches[i].endTime} · '
-                    '${_areas.where((a) => a.id == _batches[i].courtId).map((a) => a.name).firstOrNull ?? '-'}'
-                    '${_coaches.where((c) => c.id == _batches[i].coachId).map((c) => ' · ${c.name}').firstOrNull ?? ''} · Capacity ${_batches[i].capacity}',
-                    style: TextStyle(fontSize: 12, color: t.textSecondary),
-                  ),
-                ]),
-              ),
-              IconButton(onPressed: () => setState(() => _batches.removeAt(i)), icon: Icon(Icons.delete_outline, color: t.destructive)),
-            ]),
-          ),
+      _hint(t, "Start with one batch. Use Add Another Batch for more, each on its own days and times. Two batches can't share a day at the same time."),
+      _gap(AppSpacing.sm),
+      for (var i = 0; i < _entries.length; i++) _batchSection(t, i, courts),
+      OutlinedButton.icon(
+        onPressed: () => setState(() => _entries.add(_BatchEntry())),
+        icon: const Icon(Icons.add, size: 18),
+        label: const Text('Add Another Batch'),
+      ),
     ];
+  }
+
+  /// One batch: name, days, times, court, coach. The default batch (the first) has no delete; every later one does.
+  Widget _batchSection(AppColorTokens t, int i, List<PlayingArea> courts) {
+    final e = _entries[i];
+    final error = _entryError(i);
+    return Container(
+      key: ObjectKey(e),
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(border: Border.all(color: t.borderColor), borderRadius: BorderRadius.circular(AppRadius.md)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Expanded(child: Text('Batch ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w800))),
+            if (i > 0)
+              TextButton.icon(
+                onPressed: () => setState(() {
+                  final gone = _entries.removeAt(i);
+                  gone.name.dispose();
+                }),
+                icon: Icon(Icons.delete_outline, size: 18, color: t.destructive),
+                label: Text('Delete', style: TextStyle(color: t.destructive)),
+              ),
+          ]),
+          _gap(AppSpacing.sm),
+          TextField(
+            controller: e.name,
+            textCapitalization: TextCapitalization.words,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(labelText: 'Batch Name *', hintText: 'e.g. Morning Batch'),
+          ),
+          _gap(),
+          _label('Coaching Days Per Week', required: true),
+          _hint(t, 'Select exactly $_sessionsPerWeek ${_sessionsPerWeek == 1 ? 'day' : 'days'}, to match Sessions Per Week.'),
+          Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: [
+            for (var d = 0; d < 7; d++)
+              FilterChip(
+                label: Text(dayLabelsShort[d]),
+                selected: e.days.contains(d),
+                showCheckmark: false,
+                onSelected: (on) => setState(() => on ? e.days.add(d) : e.days.remove(d)),
+              ),
+          ]),
+          _gap(),
+          Row(children: [
+            Expanded(child: _timeField('Start Time *', e.start, (v) => setState(() => e.start = v))),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: _timeField('End Time *', e.end, (v) => setState(() => e.end = v))),
+          ]),
+          _gap(AppSpacing.sm),
+          AppDropdown<String>(
+            initialValue: e.courtId,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: 'Court *', helperText: courts.isEmpty ? 'No active courts for ${_sportName ?? 'this sport'}.' : null),
+            items: [for (final c in courts) DropdownMenuItem(value: c.id, child: Text(c.name, overflow: TextOverflow.ellipsis))],
+            onChanged: (v) => setState(() => e.courtId = v),
+          ),
+          _gap(AppSpacing.sm),
+          AppDropdown<String>(
+            initialValue: e.coachId,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Coach'),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('No Specific Coach')),
+              for (final c in _coaches) DropdownMenuItem(value: c.id, child: Text(c.name, overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: (v) => setState(() => e.coachId = v),
+          ),
+          if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error, style: TextStyle(fontSize: 12, color: t.destructive))),
+        ],
+      ),
+    );
   }
 
   // ── step 4 ───────────────────────────────────────────────────────────────
@@ -846,14 +861,16 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
         if (_minCapacity.text.trim().isNotEmpty) _row(t, 'Minimum Students', '${_minCapacity.text} Students'),
         if (_sessionFormat.text.trim().isNotEmpty) _row(t, 'Session Format', _sessionFormat.text.trim()),
       ]),
-      _reviewSection(t, 3, 'Schedule & Batches', 2, [
+      _reviewSection(t, 3, 'Batches', 2, [
         if (_batches.isEmpty) Text('No batches added yet.', style: TextStyle(color: t.textSecondary)),
-        for (final b in _batches) ...[
-          _row(t, 'Batch', b.name),
-          _row(t, 'Days', b.daysOfWeek.map((d) => dayLabelsShort[d]).join(', ')),
-          _row(t, 'Time', '${b.startTime}–${b.endTime}'),
-          _row(t, 'Court', _areas.where((a) => a.id == b.courtId).map((a) => a.name).firstOrNull ?? '-'),
-          _row(t, 'Coach', _coaches.where((c) => c.id == b.coachId).map((c) => c.name).firstOrNull ?? '-'),
+        // One block per batch; Day lists every day the user selected.
+        for (var i = 0; i < _batches.length; i++) ...[
+          if (i > 0) const Divider(),
+          _row(t, 'Batch', _batches[i].name),
+          _row(t, 'Day', _batches[i].daysOfWeek.map((d) => dayLabelsShort[d]).join(', ')),
+          _row(t, 'Time', '${_batches[i].startTime}–${_batches[i].endTime}'),
+          _row(t, 'Court', _areas.where((a) => a.id == _batches[i].courtId).map((a) => a.name).firstOrNull ?? '-'),
+          _row(t, 'Coach', _coaches.where((c) => c.id == _batches[i].coachId).map((c) => c.name).firstOrNull ?? '-'),
         ],
       ]),
       _reviewSection(t, 4, 'Pricing & Settings', 3, [
@@ -879,4 +896,14 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
       ]),
     ];
   }
+}
+
+/// One batch section on the Batches step (mutable form state; the screen turns the completed ones into [DraftBatch]es).
+class _BatchEntry {
+  final TextEditingController name = TextEditingController();
+  final Set<int> days = {};
+  TimeOfDay start = const TimeOfDay(hour: 16, minute: 0);
+  TimeOfDay end = const TimeOfDay(hour: 17, minute: 0);
+  String? courtId;
+  String? coachId;
 }
