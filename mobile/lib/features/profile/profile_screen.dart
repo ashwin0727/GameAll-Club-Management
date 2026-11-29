@@ -1,3 +1,4 @@
+import 'coach_details_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,8 +55,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _load() async {
-    final facility = ref.read(sessionControllerProvider).facility;
-    if (facility == null) return;
+    final session = ref.read(sessionControllerProvider);
+    final facility = session.facility;
+    // A coach login never sees the club's court, sport or pricing counts, so they are not fetched.
+    if (facility == null || session.coachLogin) return;
     try {
       final areas = await ref
           .read(playingAreaRepositoryProvider)
@@ -105,6 +108,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final session = ref.watch(sessionControllerProvider);
     final user = session.user;
     final facility = session.facility;
+    // A coach login: their own details and only the common menus; none of the club's sections, plan, bookings or revenue.
+    final coach = session.coachLogin;
     final paymentsLive = facility != null &&
         (facility.onboardingStep == OnboardingStep.completed);
 
@@ -121,12 +126,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           children: [
             _HeaderCard(
               name: user?.fullName ?? 'Owner',
-              phone: (facility?.businessPhone.isNotEmpty ?? false)
-                  ? facility!.businessPhone
-                  : (user?.email ?? ''),
-              roleLabel: (user?.role ?? 'owner').isEmpty
-                  ? 'Owner'
-                  : _titleCase(user!.role),
+              phone: coach
+                  ? (user?.email ?? '')
+                  : (facility?.businessPhone.isNotEmpty ?? false)
+                      ? facility!.businessPhone
+                      : (user?.email ?? ''),
+              roleLabel: coach
+                  ? 'Coach'
+                  : (user?.role ?? 'owner').isEmpty
+                      ? 'Owner'
+                      : _titleCase(user!.role),
+              showFacility: !coach,
               facilityName: facility?.name ?? 'Your facility',
               facilitySub: _facilitySub(facility),
               facilitySubLoading: _courts == null && _sports == null,
@@ -134,12 +144,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               onFacilityTap: () => context.push(AppRoutes.profileHub),
             ),
             const SizedBox(height: AppSpacing.xl),
+            if (coach) ...[
+              const CoachDetailsCard(),
+              const SizedBox(height: AppSpacing.xl),
+            ],
 
             // The same sections, in the same order, as the web sidebar (src/lib/constants.ts
             // NAV_ITEMS). Mobile has no sidebar, so each web item opens its own screen from here —
             // permission-gated exactly as the web hides them, so a staff member never sees a door
             // they can't open. Members and Membership Schedule are tabs inside the Memberships hub
             // rather than separate screens, so the hub appears once, as "Dashboard".
+            if (!coach) ...[
             _Section(label: 'General', children: [
               _NavRow(
                   icon: Icons.emoji_events_outlined,
@@ -377,6 +392,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ]),
 
 
+            ],
+
             _Section(label: 'App', children: [
               _ToggleRow(
                 icon: Icons.notifications_none_rounded,
@@ -597,7 +614,11 @@ class _HeaderCard extends StatelessWidget {
     this.facilitySubLoading = false,
     required this.logoUrl,
     required this.onFacilityTap,
+    this.showFacility = true,
   });
+
+  /// False for a coach login: the club's details are not theirs to open.
+  final bool showFacility;
 
   final String name;
   final String phone;
@@ -692,6 +713,7 @@ class _HeaderCard extends StatelessWidget {
               ),
             ],
           ),
+          if (showFacility) ...[
           const SizedBox(height: AppSpacing.md),
           Material(
             color: t.surface1,
@@ -751,6 +773,7 @@ class _HeaderCard extends StatelessWidget {
               ),
             ),
           ),
+          ],
         ],
       ),
     );

@@ -107,7 +107,9 @@ export function EnrollmentDetailsPage({ enrollmentId }: { enrollmentId: string }
   const canManage = perms?.can("COACHING_MANAGE_ENROLLMENTS") ?? false;
   const canProgress = perms?.can("COACHING_MANAGE_PROGRESS") ?? false;
   const canViewProgress = perms?.can("COACHING_VIEW_PROGRESS") ?? false;
-  const canRecordPayment = perms?.can("FINANCE_RECORD_PAYMENT") ?? false;
+  // A coach login sees the student, never the money: no fee, paid, outstanding, payments or pricing.
+  const coachLogin = perms?.coachLogin ?? false;
+  const canRecordPayment = !coachLogin && (perms?.can("FINANCE_RECORD_PAYMENT") ?? false);
 
   return (
     <div className="space-y-4">
@@ -171,14 +173,18 @@ export function EnrollmentDetailsPage({ enrollmentId }: { enrollmentId: string }
           )}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Fee" value={e.pricingType === "MEMBERSHIP_INCLUDED" ? "Included" : money(e.priceMinor)} />
-          <Stat label="Paid" value={money(e.paidMinor)} />
-          <Stat label="Outstanding" value={money(e.outstandingMinor)} />
+          {!coachLogin && (
+            <>
+              <Stat label="Fee" value={e.pricingType === "MEMBERSHIP_INCLUDED" ? "Included" : money(e.priceMinor)} />
+              <Stat label="Paid" value={money(e.paidMinor)} />
+              <Stat label="Outstanding" value={money(e.outstandingMinor)} />
+            </>
+          )}
           <Stat label="Sessions" value={e.sessionsTotal != null ? String(e.sessionsTotal) : "-"} />
         </div>
       </Card>
 
-      <Tabs tabs={TABS} active={tab} onChange={setTab} />
+      <Tabs tabs={coachLogin ? TABS.filter((t) => t !== "Payments") : TABS} active={tab} onChange={setTab} />
 
       {tab === "Overview" && (
         <Card className="p-4">
@@ -190,7 +196,7 @@ export function EnrollmentDetailsPage({ enrollmentId }: { enrollmentId: string }
             <Row label="Coach" value={e.coachName ?? "-"} />
             <Row label="Start Date" value={fmtDate(e.startDate)} />
             <Row label="End Date" value={fmtDate(e.endDate)} />
-            <Row label="Pricing" value={e.pricingType} />
+            {!coachLogin && <Row label="Pricing" value={e.pricingType} />}
             <Row label="Enrolled" value={fmtDate(e.createdAt)} />
           </dl>
           {e.notes && <p className="mt-3 text-sm text-muted-foreground">{e.notes}</p>}
@@ -205,9 +211,13 @@ export function EnrollmentDetailsPage({ enrollmentId }: { enrollmentId: string }
             <ul className="divide-y divide-border">
               {e.sessions.map((s) => (
                 <li key={s.id} className="flex items-center justify-between p-3 text-sm">
-                  <Link href={`/coaching/sessions/${s.id}`} className="font-medium hover:underline">
-                    {s.programName}
-                  </Link>
+                  {coachLogin ? (
+                    <span className="font-medium">{s.programName}</span>
+                  ) : (
+                    <Link href={`/coaching/sessions/${s.id}`} className="font-medium hover:underline">
+                      {s.programName}
+                    </Link>
+                  )}
                   <span className="flex items-center gap-2 text-muted-foreground">
                     {fmtDateTime(s.startAt)} · {s.courtName}
                     {sessionStatusBadge(s.status)}
@@ -219,7 +229,7 @@ export function EnrollmentDetailsPage({ enrollmentId }: { enrollmentId: string }
         </Card>
       )}
 
-      {tab === "Payments" && (
+      {tab === "Payments" && !coachLogin && (
         <div className="space-y-4">
         {e.pricingType !== "MEMBERSHIP_INCLUDED" && (
           <EnrollmentBillingCard

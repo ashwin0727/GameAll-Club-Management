@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/responsive/breakpoints.dart';
+import '../../shared/widgets/brand_logo.dart';
 import '../../core/routing/app_routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/repositories/repository_providers.dart';
@@ -127,7 +128,7 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(child: Image.asset('assets/images/gameall_logo_light.png', height: 38)),
+        Center(child: BrandLogo(height: 38)),
         const SizedBox(height: 26),
         const Text(
           'Reset Password',

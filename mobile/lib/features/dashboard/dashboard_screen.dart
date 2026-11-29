@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/errors/app_exception.dart';
+import '../../shared/widgets/brand_logo.dart';
 import '../../core/responsive/responsive_layout.dart';
 import '../../core/routing/app_routes.dart';
 import '../../core/routing/page_transitions.dart';
@@ -365,7 +366,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset('assets/images/gameall_logo_light.png', height: 26),
+            BrandLogo(height: 26),
           ],
         ),
         actions: [

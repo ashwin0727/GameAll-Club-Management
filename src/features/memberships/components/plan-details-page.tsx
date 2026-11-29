@@ -228,14 +228,6 @@ export function PlanDetailsPage({ planId }: { planId: string }) {
 
   return (
     <div className="space-y-5">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Link href="/memberships/v1/plans" className="hover:text-foreground">
-          Membership Plans
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        <span className="font-medium text-foreground">{name.main}</span>
-      </nav>
-
       <Card className="rounded-2xl p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <span className="flex h-28 w-28 shrink-0 items-center justify-center rounded-2xl bg-[#4817C2]/15 text-[#4817C2]">

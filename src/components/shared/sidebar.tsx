@@ -200,6 +200,7 @@ export function Sidebar({ role }: { role: Role }) {
           })}
         </nav>
 
+        {!perms?.coachLogin && (
         <div className="m-3 space-y-2 rounded-xl border border-border bg-secondary/40 p-3">
           <Crown className="h-4 w-4 text-warning" aria-hidden />
           <p className="text-xs font-semibold text-foreground">Upgrade Your Club</p>
@@ -214,6 +215,7 @@ export function Sidebar({ role }: { role: Role }) {
             View Plans
           </Link>
         </div>
+        )}
       </aside>
     </>
   );

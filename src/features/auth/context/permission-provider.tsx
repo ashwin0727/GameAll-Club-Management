@@ -6,6 +6,7 @@ import type { FacilityContext } from "@/features/auth/api/auth.api";
 import type { PermissionKey } from "@/features/staff/types";
 import { COACHING_OWN_ONLY, accessPage, levelFor, type AccessLevel, type PageKey } from "@/features/access/access";
 import { pageForPath } from "@/features/access/routes";
+import { coachLoginMayOpen } from "@/features/access/coach-login";
 import { planHasFeature, planIncludesPage } from "@/features/plans/plans";
 import type { PlanSnapshot } from "@/features/plans/types";
 
@@ -26,6 +27,8 @@ interface PermissionContextValue {
   canAccessPath: (path: string) => boolean;
   /** Coach-style role: Coaching shows only their own coach profile, sessions, programs and students. */
   coachingOwnOnly: boolean;
+  /** A coach login: only Coaching (Program, Students) and Profile, with their own data and no payment information. */
+  coachLogin: boolean;
   /** The club's plan (null = none chosen, unrestricted). */
   plan: PlanSnapshot | null;
   /** Whether the plan includes a feature switch such as AUTOPAY. */
@@ -48,10 +51,13 @@ export function PermissionProvider({
     // A facility owner implicitly holds everything, mirroring has_permission.
     const can = (key: PermissionKey) => context.baseRole === "owner" || set.has(key);
     const isOwner = context.baseRole === "owner";
+    const coachLogin = context.baseRole !== "owner" && set.has(COACHING_OWN_ONLY);
     const pageLevel = (page: PageKey): AccessLevel => {
       const def = accessPage(page);
       // Plan first: a page outside the club's plan does not exist for anyone there, owner included.
       if (!def || !planIncludesPage(context.plan, page)) return "none";
+      // A coach login always has Programs and Students (view only), whatever role they were created with.
+      if (coachLogin && (page === "COACHING_PROGRAMS" || page === "COACHING_STUDENTS")) return "view";
       return levelFor(def, set, isOwner);
     };
     return {
@@ -65,12 +71,15 @@ export function PermissionProvider({
       canViewPage: (page) => pageLevel(page) !== "none",
       canEditPage: (page) => pageLevel(page) === "edit",
       canAccessPath: (path) => {
+        // A coach login opens only its own small set of pages, whatever else the role was given.
+        if (coachLogin && !coachLoginMayOpen(path)) return false;
         const hit = pageForPath(path);
         if (!hit) return true;
         const level = pageLevel(hit.page);
         return hit.needs === "edit" ? level === "edit" : level !== "none";
       },
-      coachingOwnOnly: context.baseRole !== "owner" && set.has(COACHING_OWN_ONLY),
+      coachingOwnOnly: coachLogin,
+      coachLogin,
       plan: context.plan,
       planHasFeature: (feature) => planHasFeature(context.plan, feature),
       pageInPlan: (page) => planIncludesPage(context.plan, page),

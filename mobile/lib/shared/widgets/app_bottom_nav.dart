@@ -161,7 +161,33 @@ class _AppBottomNavState extends ConsumerState<AppBottomNav>
               ),
             ],
           ),
-          child: Row(
+          child: session.coachLogin
+              // A coach login has just two places: Coaching and Profile. No "+" menu.
+              ? Row(
+                  children: [
+                    Expanded(
+                      child: _NavItem(
+                        icon: widget.current == AppTab.coaching ? Icons.school_rounded : Icons.school_outlined,
+                        label: 'Coaching',
+                        selected: widget.current == AppTab.coaching,
+                        onTap: () {
+                          if (widget.current != AppTab.coaching) context.go(AppRoutes.coaching);
+                        },
+                      ),
+                    ),
+                    Expanded(
+                      child: _NavItem(
+                        icon: onProfile ? Icons.person_rounded : Icons.person_outline_rounded,
+                        label: 'Profile',
+                        selected: onProfile,
+                        onTap: () {
+                          if (!onProfile) context.go(AppRoutes.profile);
+                        },
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
             children: [
               // Up to four destinations the person's role can open; anything beyond that is behind "+".
               for (final t in _layoutFor(session).bar)

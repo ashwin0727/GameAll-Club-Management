@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/errors/app_exception.dart';
+import '../../shared/widgets/brand_logo.dart';
 import '../../core/responsive/breakpoints.dart';
 import '../../core/routing/app_routes.dart';
 import '../../core/theme/app_colors.dart';
@@ -154,7 +155,7 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
-                                    Center(child: Image.asset('assets/images/gameall_logo_light.png', height: 40)),
+                                    Center(child: BrandLogo(height: 40)),
                                     const SizedBox(height: AppSpacing.xl),
                                     const Text(
                                       'Create Your Account',

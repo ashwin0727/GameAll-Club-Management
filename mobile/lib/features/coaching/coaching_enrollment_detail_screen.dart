@@ -126,7 +126,11 @@ class _CoachingEnrollmentDetailScreenState extends ConsumerState<CoachingEnrollm
   Widget _content(EnrollmentDetail e, session) {
     final canManage = session.can('COACHING_MANAGE_ENROLLMENTS');
     final canProgress = session.can('COACHING_MANAGE_PROGRESS');
-    final canRecordPayment = session.can('FINANCE_RECORD_PAYMENT');
+    // A coach login sees the student, never the money: no fee, paid, outstanding, payments or pricing.
+    final coach = session.coachLogin as bool;
+    final canRecordPayment = !coach && session.can('FINANCE_RECORD_PAYMENT');
+    final tabs = coach ? const ['Overview', 'Sessions', 'Progress'] : _tabs;
+    final tab = _tab.clamp(0, tabs.length - 1);
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -152,9 +156,11 @@ class _CoachingEnrollmentDetailScreenState extends ConsumerState<CoachingEnrollm
             crossAxisSpacing: AppSpacing.sm,
             childAspectRatio: 2.4,
             children: [
-              CoachingKpi(label: 'Fee', value: e.isMembershipIncluded ? 'Included' : coachMoney(e.priceMinor)),
-              CoachingKpi(label: 'Paid', value: coachMoney(e.paidMinor)),
-              CoachingKpi(label: 'Outstanding', value: coachMoney(e.outstandingMinor)),
+              if (!coach) ...[
+                CoachingKpi(label: 'Fee', value: e.isMembershipIncluded ? 'Included' : coachMoney(e.priceMinor)),
+                CoachingKpi(label: 'Paid', value: coachMoney(e.paidMinor)),
+                CoachingKpi(label: 'Outstanding', value: coachMoney(e.outstandingMinor)),
+              ],
               CoachingKpi(label: 'Sessions', value: e.sessionsTotal != null ? '${e.sessionsTotal}' : '-'),
             ],
           ),
@@ -197,19 +203,19 @@ class _CoachingEnrollmentDetailScreenState extends ConsumerState<CoachingEnrollm
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          SegmentedTabs(tabs: _tabs, index: _tab, onChanged: (i) => setState(() => _tab = i)),
+          SegmentedTabs(tabs: tabs, index: tab, onChanged: (i) => setState(() => _tab = i)),
           const SizedBox(height: AppSpacing.md),
-          if (_tab == 0) _overview(e),
-          if (_tab == 1) ..._sessions(e),
-          if (_tab == 2) ..._payments(e),
-          if (_tab == 3) ..._progress(e, canProgress),
+          if (tabs[tab] == 'Overview') _overview(e, showPricing: !coach),
+          if (tabs[tab] == 'Sessions') ..._sessions(e, linkSessions: !coach),
+          if (tabs[tab] == 'Payments') ..._payments(e),
+          if (tabs[tab] == 'Progress') ..._progress(e, canProgress),
           const SizedBox(height: AppSpacing.xl),
         ],
       ),
     );
   }
 
-  Widget _overview(EnrollmentDetail e) => AppCard(
+  Widget _overview(EnrollmentDetail e, {bool showPricing = true}) => AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -219,7 +225,7 @@ class _CoachingEnrollmentDetailScreenState extends ConsumerState<CoachingEnrollm
             _kv('Coach', e.coachName ?? '-'),
             _kv('Start date', coachDate(e.startDate)),
             _kv('End date', coachDate(e.endDate)),
-            _kv('Pricing', e.pricingType),
+            if (showPricing) _kv('Pricing', e.pricingType),
             _kv('Enrolled', coachDate(e.createdAt)),
             if (e.notes != null && e.notes!.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.sm),
@@ -229,17 +235,20 @@ class _CoachingEnrollmentDetailScreenState extends ConsumerState<CoachingEnrollm
         ),
       );
 
-  List<Widget> _sessions(EnrollmentDetail e) {
+  List<Widget> _sessions(EnrollmentDetail e, {bool linkSessions = true}) {
     if (e.sessions.isEmpty) {
       return [Text('Not on any session rosters yet.', style: AppTypography.secondary(context))];
     }
     return e.sessions
         .map((s) => AppCard(
               padding: const EdgeInsets.all(AppSpacing.md),
-              onTap: () async {
-                await context.push('/coaching/sessions/${s.id}');
-                if (mounted) _load();
-              },
+              // A coach login has no session pages, so the row is not a link for them.
+              onTap: !linkSessions
+                  ? null
+                  : () async {
+                      await context.push('/coaching/sessions/${s.id}');
+                      if (mounted) _load();
+                    },
               child: Row(
                 children: [
                   Expanded(

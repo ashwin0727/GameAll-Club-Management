@@ -41,8 +41,9 @@ class _CoachingHubScreenState extends ConsumerState<CoachingHubScreen> with Sing
   // Programs and Students only appear for a role that can open those pages; the Coaching tab is always there.
   late final List<_HubKind> _kinds = () {
     final session = ref.read(sessionControllerProvider);
+    // A coach login sees only Programs and Students.
     return [
-      _HubKind.coaching,
+      if (!session.coachLogin) _HubKind.coaching,
       if (session.canViewPage(accessPageCoachingPrograms)) _HubKind.programs,
       if (session.canViewPage(accessPageCoachingStudents)) _HubKind.students,
     ];
@@ -57,6 +58,7 @@ class _CoachingHubScreenState extends ConsumerState<CoachingHubScreen> with Sing
   int _coachTotal = 0;
   ProgramCardStats? _programStats;
   StudentCardStats? _studentStats;
+  CoachStudentStats? _coachStats;
   Map<String, int> _perWeek = const {};
   ProgramPage _programs = const ProgramPage(programs: [], totalCount: 0);
   EnrollmentPage _students = const EnrollmentPage(enrollments: [], totalCount: 0);
@@ -96,18 +98,19 @@ class _CoachingHubScreenState extends ConsumerState<CoachingHubScreen> with Sing
       final scoped = session.limitCoachingToOwn;
       final canPrograms = session.canViewPage(accessPageCoachingPrograms);
       final canStudents = session.canViewPage(accessPageCoachingStudents);
-      final canSessions = session.canViewPage(accessPageCoachingSessions) || session.canViewPage(accessPageCoachingSchedule);
+      final canSessions = !session.coachLogin && (session.canViewPage(accessPageCoachingSessions) || session.canViewPage(accessPageCoachingSchedule));
       final now = DateTime.now();
       final week = weekRange(now);
       final results = await Future.wait<Object?>([
         scoped ? Future<Object?>.value(null) : repo.getOverview(fid),
         canPrograms ? repo.listPrograms(facilityId: fid, limit: _pageSize) : Future<Object?>.value(null),
         canStudents ? repo.listEnrollments(facilityId: fid, limit: _pageSize) : Future<Object?>.value(null),
-        repo.listCoaches(facilityId: fid, limit: _pageSize),
+        session.coachLogin ? Future<Object?>.value(const CoachPage(coaches: [], totalCount: 0)) : repo.listCoaches(facilityId: fid, limit: _pageSize),
         canSessions ? repo.listSessions(facilityId: fid, from: week.start, to: week.end, limit: 500) : Future<Object?>.value(null),
       ]);
       final cardStats = canPrograms && !scoped ? await repo.getProgramCardStats(fid) : null;
       final studentStats = canStudents && !scoped ? await repo.getStudentCardStats(fid) : null;
+      final coachStats = session.coachLogin && canStudents ? await repo.getCoachStudentStats(fid) : null;
       if (!mounted) return;
       setState(() {
         _overview = results[0] as CoachingOverview?;
@@ -118,6 +121,7 @@ class _CoachingHubScreenState extends ConsumerState<CoachingHubScreen> with Sing
         _perWeek = results[4] == null ? const {} : sessionsPerWeek((results[4] as SessionPage).sessions, now);
         _programStats = cardStats;
         _studentStats = studentStats;
+        _coachStats = coachStats;
         _loading = false;
       });
     } on AppException catch (e) {
@@ -181,8 +185,8 @@ class _CoachingHubScreenState extends ConsumerState<CoachingHubScreen> with Sing
                           for (final k in _kinds)
                             switch (k) {
                               _HubKind.coaching => _CoachingTab(overview: _overview, session: session, coaches: _coaches, coachTotal: _coachTotal, programTotal: _programs.totalCount, perWeek: _perWeek, onTab: _tabs.animateTo, onOpen: _go),
-                              _HubKind.programs => _ProgramsTab(page: _programs, cardStats: _programStats, onOpen: _go, onChanged: _load),
-                              _HubKind.students => _StudentsTab(page: _students, cardStats: _studentStats, onOpen: _go, onChanged: _load),
+                              _HubKind.programs => _ProgramsTab(page: _programs, cardStats: _programStats, coachLogin: session.coachLogin, onOpen: _go, onChanged: _load),
+                              _HubKind.students => _StudentsTab(page: _students, cardStats: _studentStats, coachStats: _coachStats, coachLogin: session.coachLogin, onOpen: _go, onChanged: _load),
                             },
                         ],
                       ),
@@ -643,7 +647,10 @@ class _CoachFilterSheetState extends State<_CoachFilterSheet> {
 // ── Programs ────────────────────────────────────────────────────────────
 
 class _ProgramsTab extends StatefulWidget {
-  const _ProgramsTab({required this.page, required this.cardStats, required this.onOpen, required this.onChanged});
+  const _ProgramsTab({required this.page, required this.cardStats, required this.onOpen, required this.onChanged, this.coachLogin = false});
+
+  /// A coach login: only their programs, numbers for their own batches, and no fees.
+  final bool coachLogin;
 
   /// Reloads the hub after a program was deleted.
   final VoidCallback onChanged;
@@ -673,6 +680,16 @@ class _ProgramsTabState extends State<_ProgramsTab> {
     }).toList();
 
     final header = <Widget>[
+      if (widget.coachLogin)
+        HubSummaryCard(
+          icon: Icons.school_outlined,
+          title: 'My programs',
+          value: '${widget.page.totalCount}',
+          statusText: '${all.where((p) => p.status == ProgramStatus.active).length} active',
+          left: HubSummaryCell(label: 'My Students', value: '${all.fold<int>(0, (n, p) => n + p.studentCount)}', sub: 'In your batches', onTap: () {}),
+          right: HubSummaryCell(label: 'My Batches', value: '${all.fold<int>(0, (n, p) => n + p.batchCount)}', sub: 'Assigned to you', onTap: () {}),
+        )
+      else
       HubSummaryCard(
         icon: Icons.school_outlined,
         title: 'Total programs',
@@ -724,17 +741,20 @@ class _ProgramsTabState extends State<_ProgramsTab> {
           title: p.name,
           lines: [
             [p.level, p.ageGroup].where((x) => x.isNotEmpty).join(' · '),
-            '${p.studentCount} students · ${p.defaultPriceMinor == null || p.defaultPriceMinor == 0 ? (p.isMembershipIncluded ? 'Included in membership' : 'No fee') : _rupees(p.defaultPriceMinor!)}',
+            widget.coachLogin ? '${p.studentCount} ${p.studentCount == 1 ? 'student' : 'students'}' : '${p.studentCount} students · ${p.defaultPriceMinor == null || p.defaultPriceMinor == 0 ? (p.isMembershipIncluded ? 'Included in membership' : 'No fee') : _rupees(p.defaultPriceMinor!)}',
           ],
           pill: p.status.label,
           pillColor: active ? tokens.success : tokens.textSecondary,
-          trailing: ProgramRowMenu(
-            programId: p.id,
-            name: p.name,
-            studentCount: p.studentCount,
-            onChanged: widget.onChanged,
-            onOpen: widget.onOpen,
-          ),
+          // A coach opens a program from its row: no menu (no View Enrollments, no Delete).
+          trailing: widget.coachLogin
+              ? null
+              : ProgramRowMenu(
+                  programId: p.id,
+                  name: p.name,
+                  studentCount: p.studentCount,
+                  onChanged: widget.onChanged,
+                  onOpen: widget.onOpen,
+                ),
           onTap: () => widget.onOpen('${AppRoutes.coachingPrograms}/${p.id}'),
         );
       },
@@ -745,7 +765,11 @@ class _ProgramsTabState extends State<_ProgramsTab> {
 // ── Students ────────────────────────────────────────────────────────────
 
 class _StudentsTab extends StatefulWidget {
-  const _StudentsTab({required this.page, required this.cardStats, required this.onOpen, required this.onChanged});
+  const _StudentsTab({required this.page, required this.cardStats, required this.onOpen, required this.onChanged, this.coachStats, this.coachLogin = false});
+
+  /// A coach login: their own students and batches, and nothing about payments.
+  final bool coachLogin;
+  final CoachStudentStats? coachStats;
 
   /// Reloads the hub after a student was deleted.
   final VoidCallback onChanged;
@@ -789,6 +813,16 @@ class _StudentsTabState extends State<_StudentsTab> {
     }).toList();
 
     final header = <Widget>[
+      if (widget.coachLogin)
+        HubSummaryCard(
+          icon: Icons.groups_rounded,
+          title: 'Total students',
+          value: widget.coachStats == null ? '-' : '${widget.coachStats!.totalStudents}',
+          statusText: '${widget.coachStats?.activeStudents ?? '-'} active',
+          left: HubSummaryCell(label: 'Active Batches', value: widget.coachStats == null ? '-' : '${widget.coachStats!.activeBatches}', sub: 'Running now', onTap: () {}),
+          right: HubSummaryCell(label: 'Completed Batches', value: widget.coachStats == null ? '-' : '${widget.coachStats!.completedBatches}', sub: 'Finished', onTap: () {}),
+        )
+      else
       HubSummaryCard(
         icon: Icons.groups_rounded,
         title: 'Total students',
@@ -825,7 +859,7 @@ class _StudentsTabState extends State<_StudentsTab> {
             ('All', _StudentFilter.all),
             ('Active', _StudentFilter.active),
             ('Inactive', _StudentFilter.inactive),
-            ('Unpaid', _StudentFilter.pending),
+            if (!widget.coachLogin) ('Unpaid', _StudentFilter.pending),
           ])
             ChoiceChip(label: Text(label), selected: _filter == f, onSelected: (_) => setState(() => _filter = f)),
         ],
@@ -847,20 +881,25 @@ class _StudentsTabState extends State<_StudentsTab> {
           title: e.studentName,
           lines: [
             [e.programName, if (e.batchName != null && e.batchName!.isNotEmpty) e.batchName!].join(' · '),
-            [if (e.coachName != null && e.coachName!.isNotEmpty) e.coachName!, e.paymentStatus.label].join(' · '),
+            if (widget.coachLogin)
+              [if (e.studentPhone != null && e.studentPhone!.isNotEmpty) e.studentPhone!].join(' · ')
+            else
+              [if (e.coachName != null && e.coachName!.isNotEmpty) e.coachName!, e.paymentStatus.label].join(' · '),
           ],
           pill: e.status.label,
           pillColor: active ? tokens.success : tokens.textSecondary,
-          trailing: StudentRowMenu(
-            enrollmentId: e.id,
-            studentName: e.studentName,
-            programName: e.programName,
-            programId: e.programId,
-            paidMinor: e.paidMinor,
-            status: e.status,
-            onChanged: widget.onChanged,
-            onOpen: widget.onOpen,
-          ),
+          trailing: widget.coachLogin
+              ? null
+              : StudentRowMenu(
+                  enrollmentId: e.id,
+                  studentName: e.studentName,
+                  programName: e.programName,
+                  programId: e.programId,
+                  paidMinor: e.paidMinor,
+                  status: e.status,
+                  onChanged: widget.onChanged,
+                  onOpen: widget.onOpen,
+                ),
           onTap: () => widget.onOpen('${AppRoutes.coachingEnrollments}/${e.id}'),
         );
       },

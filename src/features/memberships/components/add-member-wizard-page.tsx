@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Camera, CalendarDays, Check, ChevronRight, Info, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, CalendarDays, Check, Info, X } from "lucide-react";
 import { format } from "date-fns";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -28,8 +28,7 @@ import {
   WIZARD_STEPS,
   type WizardDraft,
   LAST_STEP,
-  type WizardStep,
-} from "@/features/memberships/add-member-wizard";
+  type WizardStep } from "@/features/memberships/add-member-wizard";
 import { durationLabel, monthlyEquivalentInr, periodEndDate, planBadges, planFeatures, splitPlanName, type PlanBadge } from "@/features/memberships/plan-insights";
 import { PLAN_CARD_THEMES } from "@/features/memberships/components/plan-card";
 import { useAllMemberships } from "@/features/memberships/hooks/use-membership-dashboard";
@@ -638,13 +637,6 @@ export function AddMemberWizardPage() {
           Every previous version of this panel was a new, unproven guess; this one isn't. */}
       <div className="flex flex-col overflow-hidden rounded-2xl bg-card lg:h-[120px] lg:flex-row lg:items-stretch">
         <div className="flex min-w-0 flex-col justify-center gap-0.5 px-6 py-3 lg:w-[34%]">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Link href="/memberships/v1" className="hover:text-foreground">
-              Membership
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-            <span className="font-medium text-foreground">Add New Member</span>
-          </nav>
           <h1 className="mt-1 truncate text-2xl font-bold text-black dark:text-foreground">Add New Member</h1>
           <p className="text-sm text-muted-foreground">Create a new member and assign a plan. Its court and timings come with it.</p>
         </div>

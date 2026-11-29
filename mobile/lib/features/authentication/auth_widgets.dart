@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart' show AppColorTokensX;
 import '../../core/theme/app_radius.dart';
+import '../../shared/widgets/brand_logo.dart';
 import '../../core/theme/app_spacing.dart';
 
 /// Full-bleed dark background with the green radial glow from the auth
@@ -435,7 +436,7 @@ class AuthBrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset('assets/images/gameall_logo_light.png', height: 36, alignment: Alignment.centerLeft);
+    return BrandLogo(height: 36, alignment: Alignment.centerLeft);
   }
 }
 

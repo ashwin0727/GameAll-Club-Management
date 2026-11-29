@@ -832,6 +832,14 @@ export interface EnrollmentBillingLink {
 }
 
 /** The Students page's four cards, computed in the database (migration 0123). Money in minor units. */
+/** The Students page numbers for a coach login: their own students and batches only (migration 0215). */
+export interface CoachStudentStats {
+  totalStudents: number;
+  activeStudents: number;
+  activeBatches: number;
+  completedBatches: number;
+}
+
 export interface StudentCardStats {
   /** Unique students with any enrollment — not enrollment rows. */
   totalStudents: number;

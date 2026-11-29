@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -136,18 +135,6 @@ export function RoleEditorPage({ mode, roleId }: { mode: "create" | "edit"; role
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Link href="/users-roles/staff" className="hover:text-foreground">
-          Users &amp; Roles
-        </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden />
-        <Link href="/users-roles/roles" className="hover:text-foreground">
-          Roles &amp; Permissions
-        </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden />
-        <span className="text-foreground">{mode === "create" ? "Create Role" : "Edit Role"}</span>
-      </nav>
-
       <div>
         <h1 className="text-xl font-semibold">{mode === "create" ? "Create Role" : `Edit ${existing?.name ?? "Role"}`}</h1>
         <p className="text-sm text-muted-foreground">Configure what this role can do in your facility.</p>

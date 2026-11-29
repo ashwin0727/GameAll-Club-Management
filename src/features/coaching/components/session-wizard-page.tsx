@@ -204,17 +204,6 @@ export function SessionWizardPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Link href="/dashboard" className="hover:text-foreground">
-              Home
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-            <Link href="/coaching" className="hover:text-foreground">
-              Coaching
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-            <span className="font-medium text-foreground">Schedule Session</span>
-          </nav>
           <h1 className="mt-1 text-2xl font-bold">Schedule Coaching Session</h1>
           <p className="text-sm text-muted-foreground">Create a new coaching session for a coach. This session will be visible to members for booking.</p>
         </div>

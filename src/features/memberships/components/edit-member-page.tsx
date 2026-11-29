@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarDays, Check, ChevronRight, Info } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, Info } from "lucide-react";
 import { format } from "date-fns";
 import { periodEndDate } from "@/features/memberships/plan-insights";
 import { Card } from "@/components/ui/card";
@@ -136,8 +135,7 @@ export function EditMemberPage({ membershipId }: { membershipId: string }) {
         paymentReference: "",
         receivedFrom: "",
         collectedBy: "",
-        paymentNotes: "",
-      } satisfies WizardDraft),
+        paymentNotes: "" } satisfies WizardDraft),
     [fullName, countryCode, phone, email, dob, gender, address, startDate],
   );
   const startError = !startDate ? "Start date is required." : undefined;
@@ -208,13 +206,6 @@ export function EditMemberPage({ membershipId }: { membershipId: string }) {
   return (
     <div className="space-y-5">
       <div className="rounded-2xl bg-card px-6 py-4">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Link href="/memberships/v1" className="hover:text-foreground">
-            Membership
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-          <span className="font-medium text-foreground">Edit Member</span>
-        </nav>
         <h1 className="mt-1 text-2xl font-bold text-black dark:text-foreground">Edit Member</h1>
         <p className="text-sm text-muted-foreground">Update {detail.member.fullName}&apos;s details.</p>
       </div>

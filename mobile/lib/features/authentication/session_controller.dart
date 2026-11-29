@@ -6,6 +6,7 @@ import '../../data/models/plan.dart';
 import '../../data/repositories/repository_providers.dart';
 import '../../data/services/supabase_provider.dart';
 import '../../core/access/access.dart';
+import '../../core/access/coach_login.dart';
 import '../../core/routing/app_routes.dart';
 
 class SessionState {
@@ -47,6 +48,8 @@ class SessionState {
     if (page == null) return AccessLevel.none;
     // Plan first: a page outside the club's plan does not exist for anyone there, owner included.
     if (!pageInPlan(pageKey)) return AccessLevel.none;
+    // A coach login always has Programs and Students (view only), whatever role they were created with.
+    if (coachLogin && (pageKey == accessPageCoachingPrograms || pageKey == accessPageCoachingStudents)) return AccessLevel.view;
     return accessLevelFor(page, permissions, isOwner: baseRole == 'owner');
   }
 
@@ -63,6 +66,8 @@ class SessionState {
 
   /// Whether the person may open this screen (Edit for create / edit sub-screens). Unguarded screens are open.
   bool canAccessPath(String path) {
+    // A coach login opens only its own small set of screens, whatever else the role was given.
+    if (coachLogin && !coachLoginMayOpen(path)) return false;
     final hit = accessPageForPath(path);
     if (hit == null) return true;
     final level = pageLevel(hit.page);
@@ -72,8 +77,12 @@ class SessionState {
   /// Coach-style role: Coaching shows only their own coach profile, sessions, programs and students.
   bool get limitCoachingToOwn => baseRole != 'owner' && permissions.contains(coachingOwnOnly);
 
+  /// A coach login: only Coaching (Programs and Students) and Profile, with their own data and no payment information.
+  bool get coachLogin => limitCoachingToOwn;
+
   /// Where to land when Today isn't available to this person: the first thing they can open.
   String get landingRoute {
+    if (coachLogin) return coachLoginHome;
     const order = <(String, String)>[
       (accessPageHome, AppRoutes.dashboard),
       (accessPageCalendar, AppRoutes.bookings),

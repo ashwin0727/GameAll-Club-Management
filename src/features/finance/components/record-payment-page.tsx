@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -153,18 +152,6 @@ export function RecordPaymentPage({ sourceId }: { sourceId: string }) {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Link href="/finance" className="hover:text-foreground">
-          Finance
-        </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden />
-        <Link href="/finance/pending-payments" className="hover:text-foreground">
-          Payments
-        </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden />
-        <span className="text-foreground">Record Payment</span>
-      </nav>
-
       <h1 className="text-xl font-semibold">Record Payment</h1>
 
       <Card className="p-4">

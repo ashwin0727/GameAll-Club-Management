@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -11,7 +10,6 @@ import {
   CalendarClock,
   CalendarDays,
   Check,
-  ChevronRight,
   Clock,
   CreditCard,
   Crown,
@@ -23,8 +21,7 @@ import {
   Pencil,
   ShieldCheck,
   Ticket,
-  Trophy,
-} from "lucide-react";
+  Trophy } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SelectField } from "@/components/shared/select-field";
@@ -513,23 +510,6 @@ function CreatePlanWizard({ onCreateAnother }: { onCreateAnother: () => void }) 
       {/* Same proven hero structure used by the Add Member and Member Schedule pages. */}
       <div className="flex flex-col overflow-hidden rounded-2xl bg-card lg:h-[120px] lg:flex-row lg:items-stretch">
         <div className="flex min-w-0 flex-col justify-center gap-0.5 px-6 py-3 lg:w-[34%]">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex items-center gap-1 text-xs text-muted-foreground"
-          >
-            <Link href="/memberships/v1" className="hover:text-foreground">
-              Membership
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-            <Link
-              href="/memberships/v1/plans"
-              className="hover:text-foreground"
-            >
-              Membership Plans
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-            <span className="font-medium text-foreground">Create New Plan</span>
-          </nav>
           <h1 className="mt-1 truncate text-2xl font-bold text-black dark:text-foreground">
             Create New Membership Plan
           </h1>

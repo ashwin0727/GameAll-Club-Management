@@ -7,6 +7,7 @@ import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NAV_ITEMS } from "@/lib/constants";
 import { usePermissionContext } from "@/features/auth/context/permission-provider";
+import { COACH_LOGIN_HOME } from "@/features/access/coach-login";
 
 /**
  * Keeps the page itself out of reach, not just its menu entry: typing a URL, following an old link or a shortcut
@@ -20,7 +21,11 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
 
   const allowed = perms ? perms.canAccessPath(pathname) : true;
   const fallback = perms && !allowed ? NAV_ITEMS.find((i) => perms.canAccessPath(i.href))?.href ?? null : null;
-  const redirectHome = !allowed && pathname === "/dashboard" && fallback;
+  // A coach login has no Home or Coaching overview: send them to Programs instead of a dead end.
+  const redirectHome =
+    !allowed && perms?.coachLogin && (pathname === "/dashboard" || pathname === "/coaching")
+      ? COACH_LOGIN_HOME
+      : !allowed && pathname === "/dashboard" && fallback;
 
   useEffect(() => {
     if (redirectHome) router.replace(redirectHome);

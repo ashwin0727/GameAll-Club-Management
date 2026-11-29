@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/errors/app_exception.dart';
+import '../../shared/widgets/brand_logo.dart';
 import '../../core/responsive/breakpoints.dart';
 import '../../core/routing/app_routes.dart';
 import '../../core/theme/app_colors.dart';
@@ -109,7 +110,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(child: Image.asset('assets/images/gameall_logo_light.png', height: 38)),
+          Center(child: BrandLogo(height: 38)),
           const SizedBox(height: 28),
           const Text(
             'Forgot Password?',
@@ -158,7 +159,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(child: Image.asset('assets/images/gameall_logo_light.png', height: 38)),
+        Center(child: BrandLogo(height: 38)),
         const SizedBox(height: 28),
         const Text(
           'Check Your Email',

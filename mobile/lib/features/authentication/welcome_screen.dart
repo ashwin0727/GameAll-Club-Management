@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/routing/app_routes.dart';
+import '../../shared/widgets/brand_logo.dart';
 import 'auth_widgets.dart' show AuthFooterPrompt;
 
 const introPurple = Color(0xFF4817C2);
@@ -63,7 +64,7 @@ class WelcomeScreen extends StatelessWidget {
           child: Column(
             children: [
               const SizedBox(height: 20),
-              Image.asset('assets/images/gameall_logo_light.png', height: 34),
+              BrandLogo(height: 34),
               Expanded(
                 // Scrolls instead of overflowing on a short phone or a large font size.
                 child: LayoutBuilder(

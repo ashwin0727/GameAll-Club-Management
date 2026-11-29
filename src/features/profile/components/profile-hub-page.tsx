@@ -13,6 +13,8 @@ import { formatCurrency } from "@/features/pricing/money";
 import { useFacilityPlan, useProfileStats } from "@/features/profile/hooks";
 import { PlanCard } from "@/features/profile/components/plan-card";
 import { ProfileHero } from "@/features/profile/components/profile-hero";
+import { CoachProfileCard } from "@/features/profile/components/coach-profile-card";
+import { usePermissionContext } from "@/features/auth/context/permission-provider";
 import { Button } from "@/components/ui/button";
 
 interface Option {
@@ -122,6 +124,9 @@ export function ProfileHubPage({ profile }: { profile: Profile }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const s = stats.data;
+  // A coach login: their own coach details, none of the club's plan, bookings or revenue, and only the pages that are theirs.
+  const coachLogin = usePermissionContext()?.coachLogin ?? false;
+  const options = coachLogin ? OPTIONS.filter((o) => o.href !== "/profile/facility" && o.href !== "/profile/payments") : OPTIONS;
 
   return (
     <div className="space-y-4">
@@ -132,6 +137,9 @@ export function ProfileHubPage({ profile }: { profile: Profile }) {
 
       <ProfileHero profile={profile} />
 
+      {coachLogin ? (
+        <CoachProfileCard facilityId={facility?.id} />
+      ) : (
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <PlanCard
           plan={plan.data}
@@ -161,10 +169,11 @@ export function ProfileHubPage({ profile }: { profile: Profile }) {
           )}
         </Card>
       </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
-        {OPTIONS.map((o, i) => (
-          <OptionCard key={o.href} option={o} className={i < 3 ? "xl:col-span-2" : "xl:col-span-3"} />
+        {options.map((o, i) => (
+          <OptionCard key={o.href} option={o} className={coachLogin ? "xl:col-span-2" : i < 3 ? "xl:col-span-2" : "xl:col-span-3"} />
         ))}
       </div>
 

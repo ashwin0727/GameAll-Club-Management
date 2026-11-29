@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -24,8 +24,7 @@ function when(iso: string | null): string {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
-    timeZone: "Asia/Kolkata",
-  });
+    timeZone: "Asia/Kolkata" });
 }
 
 function statusTone(status: string): "success" | "warning" | "destructive" | "secondary" {
@@ -111,18 +110,6 @@ export function TransactionDetailsPage({ transactionId }: { transactionId: strin
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Link href="/finance" className="hover:text-foreground">
-          Finance
-        </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden />
-        <Link href="/finance/transactions" className="hover:text-foreground">
-          Transactions
-        </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden />
-        <span className="text-foreground">{details.reference}</span>
-      </nav>
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Transaction Details</h1>
         <Button type="button" onClick={downloadReceipt} disabled={downloading} className="min-h-9">

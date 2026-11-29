@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { ChevronRight as Crumb } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SelectField } from "@/components/shared/select-field";
@@ -177,18 +175,11 @@ export function MemberSchedulePage() {
   return (
     <div className="space-y-4">
       {/* This exact structure — single element, two background layers (image + gradient), a
-          separate feather div for the join, breadcrumb inside the title block, is copied
+          separate feather div for the join, is copied
           verbatim from the Add Member wizard's hero (add-member-wizard-page.tsx), itself copied
           from the Membership Dashboard hero. Both are already live and confirmed correct. */}
       <div className="flex flex-col overflow-hidden rounded-2xl bg-card lg:h-[120px] lg:flex-row lg:items-stretch">
         <div className="flex min-w-0 flex-col justify-center gap-0.5 px-6 py-3 lg:w-[34%]">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Link href="/memberships/v1" className="hover:text-foreground">
-              Membership
-            </Link>
-            <Crumb className="h-3.5 w-3.5" aria-hidden />
-            <span className="font-medium text-foreground">Membership Schedule</span>
-          </nav>
           <h1 className="mt-1 truncate text-2xl font-bold text-black dark:text-foreground">Manage Membership Schedule</h1>
           <p className="line-clamp-2 text-sm text-muted-foreground">
             View and manage a member&apos;s court schedule, assign time slots, make changes or cancel slots.
@@ -202,8 +193,7 @@ export function MemberSchedulePage() {
             backgroundImage: `url(/assets/Membership_Dashboard.png), linear-gradient(to right, hsl(var(--card)) 0%, ${PANEL_TINT} 22%, ${PANEL_TINT} 100%)`,
             backgroundSize: "74%, 100% 100%",
             backgroundPosition: "right 12px center, left center",
-            backgroundRepeat: "no-repeat, no-repeat",
-          }}
+            backgroundRepeat: "no-repeat, no-repeat" }}
         >
           {/* Feathers the artwork's left edge into the tint. Transparent at the very left so it
               never repaints the join with the title block. */}

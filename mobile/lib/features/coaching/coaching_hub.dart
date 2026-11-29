@@ -85,6 +85,23 @@ class StudentCardStats {
       );
 }
 
+/// The coach login's Students numbers (migration 0215): their own students and batches only.
+class CoachStudentStats {
+  const CoachStudentStats({required this.totalStudents, required this.activeStudents, required this.activeBatches, required this.completedBatches});
+
+  final int totalStudents;
+  final int activeStudents;
+  final int activeBatches;
+  final int completedBatches;
+
+  factory CoachStudentStats.fromJson(Map<String, dynamic> j) => CoachStudentStats(
+        totalStudents: (j['totalStudents'] as num?)?.toInt() ?? 0,
+        activeStudents: (j['activeStudents'] as num?)?.toInt() ?? 0,
+        activeBatches: (j['activeBatches'] as num?)?.toInt() ?? 0,
+        completedBatches: (j['completedBatches'] as num?)?.toInt() ?? 0,
+      );
+}
+
 class StudentInsights {
   const StudentInsights({
     required this.total,

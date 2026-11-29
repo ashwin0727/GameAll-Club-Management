@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { ChevronRight, Paperclip, Upload } from "lucide-react";
+import { Paperclip, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,8 +14,7 @@ import {
   STATUS_LABEL,
   STATUS_ORDER,
   formatDateTime,
-  formatMoney,
-} from "@/features/maintenance/status";
+  formatMoney } from "@/features/maintenance/status";
 import type { MaintenanceStatus, MaintenanceTicketDetail } from "@/features/maintenance/types";
 import { ScheduleDialog } from "@/features/maintenance/components/schedule-dialog";
 import { AssignDialog } from "@/features/maintenance/components/assign-dialog";
@@ -85,14 +83,6 @@ export function TicketDetailPage({ ticketId }: { ticketId: string }) {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Link href="/maintenance/tickets" className="hover:text-foreground">
-          Maintenance Tickets
-        </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden />
-        <span className="text-foreground">{ticket.code}</span>
-      </nav>
-
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">

@@ -239,6 +239,7 @@ export function ProgramDetailsPage({ programId }: { programId: string }) {
         )}
       </Card>
 
+      {!perms?.coachLogin && (
       <Card className="p-4">
         <SectionHeader title="Pricing & Settings" onEdit={canManage && canPrice ? () => setEditingSection("pricing") : undefined} />
         {(() => {
@@ -288,6 +289,7 @@ export function ProgramDetailsPage({ programId }: { programId: string }) {
           );
         })()}
       </Card>
+      )}
 
       <ProgramBatchesCard program={p} canManage={canManage} onChanged={() => void load()} />
 

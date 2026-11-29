@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/errors/app_exception.dart';
 import 'dart:typed_data';
 
-import '../../features/coaching/coaching_hub.dart' show ProgramCardStats, StudentCardStats, todaysActiveCount;
+import '../../features/coaching/coaching_hub.dart' show CoachStudentStats, ProgramCardStats, StudentCardStats, todaysActiveCount;
 import '../models/coaching.dart';
 
 /// Coaching Management — mirrors src/services/coaching/supabase-coaching.service.ts.
@@ -46,6 +46,15 @@ class CoachingRepository {
   Future<StudentCardStats?> getStudentCardStats(String facilityId) async {
     try {
       return StudentCardStats.fromJson(_obj(await _client.rpc('get_student_card_stats', params: {'p_facility_id': facilityId})));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// A coach login's Students-page numbers (migration 0215); null when the function is not there yet.
+  Future<CoachStudentStats?> getCoachStudentStats(String facilityId) async {
+    try {
+      return CoachStudentStats.fromJson(_obj(await _client.rpc('get_coach_student_stats', params: {'p_facility_id': facilityId})));
     } catch (_) {
       return null;
     }

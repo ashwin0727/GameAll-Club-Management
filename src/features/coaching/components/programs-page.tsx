@@ -8,14 +8,12 @@ import {
   Armchair,
   BookOpen,
   CheckCircle2,
-  ChevronRight,
   LayoutGrid,
   List,
   MoreVertical,
   Trash2,
   Search,
-  Users,
-} from "lucide-react";
+  Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { programLifecycleAction, useProgramLifecycle, type ProgramLifecycleAction } from "@/features/coaching/components/program-lifecycle";
@@ -108,6 +106,8 @@ export function ProgramsPage() {
   const [insightsError, setInsightsError] = useState<string | null>(null);
 
   const canCreate = perms?.can("COACHING_MANAGE_PROGRAMS") ?? false;
+  // A coach login: only the programs assigned to them, numbers for their own batches, and nothing about fees or payments.
+  const coachLogin = perms?.coachLogin ?? false;
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search), 300);
@@ -197,18 +197,6 @@ export function ProgramsPage() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Link href="/dashboard" className="hover:text-foreground">
-          Home
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        <Link href="/coaching" className="hover:text-foreground">
-          Coaching
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        <span className="font-medium text-foreground">Coaching Programs</span>
-      </nav>
-
       <MembershipDashboardHero
         title="Coaching Programs"
         subtitle="Create and manage training programs for different age groups and skill levels."
@@ -218,6 +206,14 @@ export function ProgramsPage() {
         onAddMember={canCreate ? () => router.push("/coaching/programs/new") : undefined}
       />
 
+      {coachLogin ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <MembershipStatCard icon={BookOpen} iconBg="bg-success/15" iconColor="text-success" value={String(totalCount)} label="My Programs" sub="Assigned to you" index={0} compact />
+          <MembershipStatCard icon={CheckCircle2} iconBg="bg-blue-500/15" iconColor="text-blue-600 dark:text-blue-400" value={String((rows ?? []).filter((p) => p.status === "ACTIVE").length)} label="Active Programs" sub="Currently running" index={1} compact />
+          <MembershipStatCard icon={Users} iconBg="bg-warning/15" iconColor="text-warning" value={String((rows ?? []).reduce((n, p) => n + p.studentCount, 0))} label="My Students" sub="In your batches" index={2} compact />
+          <MembershipStatCard icon={Armchair} iconBg="bg-purple-500/15" iconColor="text-purple-600 dark:text-purple-400" value={String((rows ?? []).reduce((n, p) => n + p.batchCount, 0))} label="My Batches" sub="Assigned to you" index={3} compact />
+        </div>
+      ) : (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {!insights ? (
             Array.from({ length: 4 }).map((_, i) => <MembershipStatCardSkeleton key={i} compact />)
@@ -266,7 +262,8 @@ export function ProgramsPage() {
             </>
           )}
       </div>
-      {insightsError && <p className="text-xs text-destructive">{insightsError}</p>}
+      )}
+      {!coachLogin && insightsError && <p className="text-xs text-destructive">{insightsError}</p>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-1">
         <div className="space-y-3">
@@ -342,7 +339,7 @@ export function ProgramsPage() {
             ) : view === "grid" ? (
               <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
                 {rows.map((p) => (
-                  <ProgramGridCard key={p.id} program={p} sportName={sportName(p.facilitySportId)} onLifecycle={canCreate ? lifecycle.request : undefined} busy={lifecycle.busy} />
+                  <ProgramGridCard key={p.id} program={p} coachLogin={coachLogin} sportName={sportName(p.facilitySportId)} onLifecycle={canCreate ? lifecycle.request : undefined} busy={lifecycle.busy} />
                 ))}
               </div>
             ) : (
@@ -390,6 +387,11 @@ export function ProgramsPage() {
                           <td className="p-3 whitespace-nowrap text-muted-foreground">{durationWeeks(p)}</td>
                           <td className="p-3 tabular-nums text-muted-foreground">{totalSessions(p)}</td>
                           <td className="p-3">
+                            {coachLogin ? (
+                              <p className="text-xs tabular-nums text-muted-foreground">
+                                {p.studentCount} {p.studentCount === 1 ? "student" : "students"}
+                              </p>
+                            ) : (
                             <div className="w-28">
                               <p className="text-xs tabular-nums text-muted-foreground">
                                 {p.studentCount} / {p.defaultCapacity}
@@ -398,6 +400,7 @@ export function ProgramsPage() {
                                 <div className="h-1.5 rounded-full bg-success" style={{ width: `${pct}%` }} />
                               </div>
                             </div>
+                            )}
                           </td>
                           <td className="p-3">
                             <Badge variant={p.status === "ACTIVE" ? "success" : p.status === "COMPLETED" ? "outline" : "secondary"}>
@@ -426,9 +429,11 @@ export function ProgramsPage() {
                                 <DropdownMenuItem asChild>
                                   <Link href={`/coaching/programs/${p.id}`}>View Details</Link>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                  <Link href={`/coaching/enrollments?programId=${p.id}`}>View Enrollments</Link>
-                                </DropdownMenuItem>
+                                {!coachLogin && (
+                                  <DropdownMenuItem asChild>
+                                    <Link href={`/coaching/enrollments?programId=${p.id}`}>View Enrollments</Link>
+                                  </DropdownMenuItem>
+                                )}
                                 {/* Only a program nobody has joined can be deleted. */}
                                 {canCreate && p.studentCount === 0 && (
                                   <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setPendingDelete(p)}>
@@ -476,11 +481,13 @@ export function ProgramsPage() {
 function ProgramGridCard({
   program: p,
   sportName,
+  coachLogin = false,
   onLifecycle,
   busy,
 }: {
   program: ProgramRow;
   sportName: string;
+  coachLogin?: boolean;
   onLifecycle?: (action: ProgramLifecycleAction, target: { id: string; name: string; startDate: string | null }) => void;
   busy?: boolean;
 }) {
@@ -507,7 +514,7 @@ function ProgramGridCard({
           <span className="text-xs text-muted-foreground">{sportName}</span>
         </div>
         <p className="mt-2 text-xs tabular-nums text-muted-foreground">
-          {p.studentCount} / {p.defaultCapacity} enrolled
+          {coachLogin ? `${p.studentCount} ${p.studentCount === 1 ? "student" : "students"}` : `${p.studentCount} / ${p.defaultCapacity} enrolled`}
         </p>
         <div className="mt-1 h-1.5 w-full rounded-full bg-muted">
           <div className="h-1.5 rounded-full bg-success" style={{ width: `${pct}%` }} />

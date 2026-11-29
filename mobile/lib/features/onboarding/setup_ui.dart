@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/routing/app_routes.dart';
+import '../../shared/widgets/brand_logo.dart';
 import '../../core/routing/page_transitions.dart';
 
 /// The light-only look of the redesigned facility-setup screens (palette and weights from the GameAll setup spec):
@@ -220,8 +221,7 @@ class SetupHeader extends StatelessWidget {
             child: Semantics(
               label: 'GameAll',
               child: ExcludeSemantics(
-                child: Image.asset(
-                  'assets/images/gameall_logo_light.png',
+                child: BrandLogo(
                   height: 34,
                   cacheHeight: 150,
                   fit: BoxFit.contain,

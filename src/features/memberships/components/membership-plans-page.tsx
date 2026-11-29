@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BadgeIndianRupee, ChevronRight, CircleCheck, LayoutGrid, Plus, Settings2, Users } from "lucide-react";
+import { BadgeIndianRupee, CircleCheck, LayoutGrid, Plus, Settings2, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -102,14 +101,6 @@ export function MembershipPlansPage() {
 
   return (
     <div className="space-y-5">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Link href="/memberships/v1" className="hover:text-foreground">
-          Membership
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        <span className="font-medium text-foreground">Membership Plans</span>
-      </nav>
-
       <div className={cn("flex flex-col overflow-hidden rounded-2xl lg:h-[92px] lg:flex-row lg:items-stretch", GLASS)}>
         <div className="flex min-w-0 flex-col justify-center gap-1 px-6 py-4 lg:w-[42%]">
           <h1 className="truncate text-2xl font-bold text-black dark:text-foreground">Membership Plans</h1>
@@ -124,8 +115,7 @@ export function MembershipPlansPage() {
             backgroundImage: `url(/assets/Membership_Dashboard.png), linear-gradient(to right, hsl(var(--card)) 0%, #F1EBFF 22%, #F1EBFF 100%)`,
             backgroundSize: "60%, 100% 100%",
             backgroundPosition: "right 12px center, left center",
-            backgroundRepeat: "no-repeat, no-repeat",
-          }}
+            backgroundRepeat: "no-repeat, no-repeat" }}
         >
           <div
             aria-hidden

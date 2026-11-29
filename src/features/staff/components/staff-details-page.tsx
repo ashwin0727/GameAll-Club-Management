@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { Camera, ChevronRight, KeyRound, Pencil, Power, ShieldCheck, UserCog } from "lucide-react";
+import { Camera, KeyRound, Pencil, Power, ShieldCheck, UserCog } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,8 +12,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -117,18 +115,6 @@ export function StaffDetailsPage({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Link href="/users-roles/staff" className="hover:text-foreground">
-          Users &amp; Roles
-        </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden />
-        <Link href="/users-roles/staff" className="hover:text-foreground">
-          Staff
-        </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden />
-        <span className="text-foreground">{detail.fullName}</span>
-      </nav>
-
       <Card className="p-5">
         <div className="flex flex-wrap items-start gap-4">
           <Avatar className="h-16 w-16">

@@ -201,14 +201,16 @@ class _CoachingProgramDetailScreenState extends ConsumerState<CoachingProgramDet
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: () => context.push('${AppRoutes.coachingEnrollments}?programId=${p.id}'),
-              icon: const Icon(Icons.people_outline, size: 18),
-              label: const Text('View Enrollments'),
+          // A coach login has no enrollments list to jump to (that is where payments live).
+          if (!ref.read(sessionControllerProvider).coachLogin)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () => context.push('${AppRoutes.coachingEnrollments}?programId=${p.id}'),
+                icon: const Icon(Icons.people_outline, size: 18),
+                label: const Text('View Enrollments'),
+              ),
             ),
-          ),
           const SizedBox(height: AppSpacing.md),
           AppCard(
             child: Column(
@@ -221,18 +223,21 @@ class _CoachingProgramDetailScreenState extends ConsumerState<CoachingProgramDet
                 _kv('Start date', coachDate(p.startDate)),
                 _kv('End date', coachDate(p.endDate)),
                 if (p.sessionsPerWeek != null) _kv('Sessions / week', '${p.sessionsPerWeek}'),
-                _kv('Fee type', p.isMembershipIncluded ? 'Included' : (p.feeType == 'MONTHLY' ? 'Monthly' : 'One-time')),
-                _kv(
-                  p.isMonthly ? 'Fee per month' : 'Default price',
-                  p.isMembershipIncluded
-                      ? 'Included'
-                      : p.defaultPriceMinor != null
-                          ? coachMoney(p.defaultPriceMinor)
-                          : 'Per enrollment',
-                ),
-                if (p.earlyBirdDiscountMinor != null) _kv('Early-bird discount', coachMoney(p.earlyBirdDiscountMinor)),
-                if (p.taxPercent != null) _kv('Tax', '${p.taxPercent}%'),
-                _kv('Payment mode', const {'OFFLINE': 'Offline', 'ONLINE': 'Online', 'BOTH': 'Offline & Online'}[p.paymentMode] ?? p.paymentMode),
+                // Fees and payment terms are not a coach's business.
+                if (!ref.read(sessionControllerProvider).coachLogin) ...[
+                  _kv('Fee type', p.isMembershipIncluded ? 'Included' : (p.feeType == 'MONTHLY' ? 'Monthly' : 'One-time')),
+                  _kv(
+                    p.isMonthly ? 'Fee per month' : 'Default price',
+                    p.isMembershipIncluded
+                        ? 'Included'
+                        : p.defaultPriceMinor != null
+                            ? coachMoney(p.defaultPriceMinor)
+                            : 'Per enrollment',
+                  ),
+                  if (p.earlyBirdDiscountMinor != null) _kv('Early-bird discount', coachMoney(p.earlyBirdDiscountMinor)),
+                  if (p.taxPercent != null) _kv('Tax', '${p.taxPercent}%'),
+                  _kv('Payment mode', const {'OFFLINE': 'Offline', 'ONLINE': 'Online', 'BOTH': 'Offline & Online'}[p.paymentMode] ?? p.paymentMode),
+                ],
                 _kv('Created', coachDate(p.createdAt)),
                 if (p.description != null && p.description!.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.sm),

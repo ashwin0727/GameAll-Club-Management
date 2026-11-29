@@ -18,6 +18,7 @@ import type {
   CoachOnboardingData,
   CoachOnboardingDraft,
   CoachOption,
+  CoachStudentStats,
   CoachPage,
   CoachSort,
   CoachingEvent,
@@ -480,6 +481,19 @@ export class SupabaseCoachingService {
       enrolledStudents: Number(j.enrolledStudents ?? 0),
       revenueMinor: Number(j.revenueMinor ?? 0),
       pendingMinor: Number(j.pendingMinor ?? 0),
+    };
+  }
+
+  /** A coach login's Students-page numbers (migration 0215). */
+  async getCoachStudentStats(facilityId: string): Promise<CoachStudentStats> {
+    const { data, error } = await this.supabase.rpc("get_coach_student_stats" as never, { p_facility_id: facilityId } as never);
+    if (error || !data) throw mapError(error);
+    const j = data as unknown as CoachStudentStats;
+    return {
+      totalStudents: Number(j.totalStudents ?? 0),
+      activeStudents: Number(j.activeStudents ?? 0),
+      activeBatches: Number(j.activeBatches ?? 0),
+      completedBatches: Number(j.completedBatches ?? 0),
     };
   }
 

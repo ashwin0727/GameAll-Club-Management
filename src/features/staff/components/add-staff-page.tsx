@@ -128,14 +128,6 @@ export function AddStaffPage() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Link href="/users-roles/staff" className="hover:text-foreground">
-          Users &amp; Roles
-        </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden />
-        <span className="text-foreground">Add Staff</span>
-      </nav>
-
       <div>
         <h1 className="text-xl font-semibold">Add Staff</h1>
         <p className="text-sm text-muted-foreground">Invite a new staff member to your facility.</p>

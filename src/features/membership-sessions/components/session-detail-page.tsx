@@ -162,7 +162,7 @@ export function SessionDetailPage({ batchId }: { batchId: string }) {
 
   return (
     <div className="space-y-5">
-      {/* Breadcrumb + header */}
+      {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <button
@@ -172,13 +172,6 @@ export function SessionDetailPage({ batchId }: { batchId: string }) {
           >
             <ArrowLeft className="h-4 w-4" /> Membership Session Details
           </button>
-          <p className="text-xs text-muted-foreground">
-            <Link href="/memberships/v1" className="hover:text-foreground">Memberships</Link>
-            {" / "}
-            <Link href="/membership-sessions" className="hover:text-foreground">Membership Sessions</Link>
-            {" / "}
-            <span className="text-foreground">{detail.name}</span>
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => setEditOpen(true)}>

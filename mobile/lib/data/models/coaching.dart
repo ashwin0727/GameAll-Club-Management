@@ -604,6 +604,7 @@ class ProgramRow {
     required this.scheduledSessionCount,
     this.startDate,
     this.endDate,
+    this.batchCount = 0,
   });
   final String id;
   final String name;
@@ -622,6 +623,9 @@ class ProgramRow {
   /// ISO dates (yyyy-MM-dd); either may be unset.
   final String? startDate;
   final String? endDate;
+
+  /// ACTIVE batches (for a coach login: only their own).
+  final int batchCount;
   factory ProgramRow.fromJson(Map<String, dynamic> j) => ProgramRow(
         id: j['id'] as String,
         name: j['name'] as String,
@@ -638,6 +642,7 @@ class ProgramRow {
         scheduledSessionCount: _int(j['scheduled_session_count']),
         startDate: j['start_date'] as String?,
         endDate: j['end_date'] as String?,
+        batchCount: _int(j['batch_count']),
       );
 }
 

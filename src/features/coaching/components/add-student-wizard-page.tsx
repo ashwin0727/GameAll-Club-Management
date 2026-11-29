@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronRight, Copy, Link2, Search } from "lucide-react";
+import { Check, Copy, Link2, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -316,8 +316,7 @@ export function AddStudentWizardPage() {
         email: email.trim() || null,
         dateOfBirth: dateOfBirth || null,
         gender: gender || null,
-        notes: composeNotes(),
-      });
+        notes: composeNotes() });
       setSelectedMember({ id: member.id, fullName: member.fullName, phone: member.phone, email: member.email });
       setStep("Program & Enrollment");
     } catch (e) {
@@ -411,17 +410,6 @@ export function AddStudentWizardPage() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Link href="/coaching" className="hover:text-foreground">
-          Coaching
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        <Link href="/coaching/students" className="hover:text-foreground">
-          Manage Students
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        <span className="font-medium text-foreground">Add Student</span>
-      </nav>
       <h1 className="text-2xl font-bold">Add Student</h1>
       <p className="text-sm text-muted-foreground">Enroll a student into an existing coaching program.</p>
 

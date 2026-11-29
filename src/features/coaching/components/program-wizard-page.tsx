@@ -11,7 +11,6 @@ import {
   Calendar,
   CalendarClock,
   Check,
-  ChevronRight,
   Clock,
   Eye,
   GraduationCap,
@@ -24,8 +23,7 @@ import {
   Tag,
   Plus,
   Trash2,
-  Users as UsersIcon,
-} from "lucide-react";
+  Users as UsersIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -180,18 +178,6 @@ export function ProgramWizardPage() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Link href="/coaching" className="hover:text-foreground">
-          Coaching
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        <Link href="/coaching/programs" className="hover:text-foreground">
-          Coaching Programs
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        <span className="font-medium text-foreground">Create Program</span>
-      </nav>
-
       <PageHeader title="Create Coaching Program" subtitle="Set up a new coaching program with schedule, pricing and settings." />
 
       <ol className="flex flex-wrap gap-2 text-xs">

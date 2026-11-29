@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, GraduationCap, IndianRupee, LayoutGrid, List, MoreVertical, Search, Trash2, Users, Wallet } from "lucide-react";
+import { CalendarCheck, CheckCircle2, GraduationCap, IndianRupee, LayoutGrid, List, MoreVertical, Search, Trash2, Users, Wallet } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -12,8 +12,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MembershipDashboardHero } from "@/features/memberships/components/membership-dashboard-hero";
@@ -23,7 +22,7 @@ import { getCoachingService } from "@/services/coaching";
 import { useSportIds } from "@/features/facility/hooks/use-sport-filter";
 import { ServiceError } from "@/services/shared/service-error";
 import { usePermissionContext } from "@/features/auth/context/permission-provider";
-import type { CoachOption, EnrollmentPaymentStatus, EnrollmentRow, ProgramOption, StudentCardStats } from "@/features/coaching/types";
+import type { CoachOption, CoachStudentStats, EnrollmentPaymentStatus, EnrollmentRow, ProgramOption, StudentCardStats } from "@/features/coaching/types";
 import {
   EmptyState,
   ErrorState,
@@ -79,6 +78,13 @@ export function CoachingStudentsPage() {
   const [kpisFailed, setKpisFailed] = useState(false);
 
   const canManage = perms?.can("COACHING_MANAGE_ENROLLMENTS") ?? false;
+  // A coach login: their own students only, their own four numbers, and nothing about payments.
+  const coachLogin = perms?.coachLogin ?? false;
+  const [coachStats, setCoachStats] = useState<CoachStudentStats | null>(null);
+  useEffect(() => {
+    if (!coachLogin || !facilityId) return;
+    getCoachingService().getCoachStudentStats(facilityId).then(setCoachStats).catch(() => setCoachStats(null));
+  }, [coachLogin, facilityId]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search), 300);
@@ -156,18 +162,6 @@ export function CoachingStudentsPage() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Link href="/dashboard" className="hover:text-foreground">
-          Home
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        <Link href="/coaching" className="hover:text-foreground">
-          Coaching
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        <span className="font-medium text-foreground">Manage Students</span>
-      </nav>
-
       <MembershipDashboardHero
         title="Manage Students"
         subtitle="View and manage all students enrolled in your coaching programs."
@@ -177,6 +171,14 @@ export function CoachingStudentsPage() {
         onAddMember={canManage ? () => router.push("/coaching/students/new") : undefined}
       />
 
+      {coachLogin ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <MembershipStatCard icon={Users} iconBg="bg-blue-500/15" iconColor="text-blue-600 dark:text-blue-400" value={coachStats ? String(coachStats.totalStudents) : "-"} label="Total Students" sub="In your batches" index={0} compact />
+          <MembershipStatCard icon={GraduationCap} iconBg="bg-success/15" iconColor="text-success" value={coachStats ? String(coachStats.activeStudents) : "-"} label="Active Students" sub="Currently enrolled" index={1} compact />
+          <MembershipStatCard icon={CalendarCheck} iconBg="bg-warning/15" iconColor="text-warning" value={coachStats ? String(coachStats.activeBatches) : "-"} label="Active Batches" sub="Running now" index={2} compact />
+          <MembershipStatCard icon={CheckCircle2} iconBg="bg-purple-500/15" iconColor="text-purple-600 dark:text-purple-400" value={coachStats ? String(coachStats.completedBatches) : "-"} label="Completed Batches" sub="Finished" index={3} compact />
+        </div>
+      ) : (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {!kpis && !kpisFailed ? (
           Array.from({ length: 4 }).map((_, i) => <MembershipStatCardSkeleton key={i} compact />)
@@ -189,6 +191,7 @@ export function CoachingStudentsPage() {
           </>
         )}
       </div>
+      )}
 
       <div className="space-y-3">
         <div className="flex flex-wrap gap-1 border-b border-border">
@@ -214,7 +217,7 @@ export function CoachingStudentsPage() {
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search student by name, phone or email…" aria-label="Search Students" className="h-10 pl-9" />
             </div>
             <Filter label="All Programs" value={programId} onChange={setProgramId} options={[{ value: ALL, label: "All Programs" }, ...programs.map((p) => ({ value: p.id, label: p.name }))]} />
-            <Filter label="All Coaches" value={coachId} onChange={setCoachId} options={[{ value: ALL, label: "All Coaches" }, ...coaches.map((c) => ({ value: c.id, label: c.name }))]} />
+            {!coachLogin && <Filter label="All Coaches" value={coachId} onChange={setCoachId} options={[{ value: ALL, label: "All Coaches" }, ...coaches.map((c) => ({ value: c.id, label: c.name }))]} />}
             <Filter label="All Levels" value={level} onChange={setLevel} options={[{ value: ALL, label: "All Levels" }, ...SKILL_LEVELS.map((l) => ({ value: l, label: l }))]} />
             <div className="flex shrink-0 items-center gap-1 rounded-lg border border-input p-1">
               <button
@@ -247,7 +250,7 @@ export function CoachingStudentsPage() {
           ) : view === "grid" ? (
             <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
               {rows.map((e) => (
-                <StudentGridCard key={e.id} row={e} />
+                <StudentGridCard key={e.id} row={e} showPayment={!coachLogin} />
               ))}
             </div>
           ) : (
@@ -259,7 +262,7 @@ export function CoachingStudentsPage() {
                     <th className="p-3 font-medium">Program / Batch</th>
                     <th className="p-3 font-medium">Phone</th>
                     <th className="p-3 font-medium">Enrollment Date</th>
-                    <th className="p-3 font-medium">Payment Status</th>
+                    {!coachLogin && <th className="p-3 font-medium">Payment Status</th>}
                     <th className="p-3 font-medium">Status</th>
                     <th className="p-3 text-right font-medium">Actions</th>
                   </tr>
@@ -286,7 +289,7 @@ export function CoachingStudentsPage() {
                       </td>
                       <td className="p-3 tabular-nums text-muted-foreground">{e.studentPhone ?? "-"}</td>
                       <td className="p-3 text-muted-foreground">{fmtDate(e.startDate)}</td>
-                      <td className="p-3">{studentPaymentBadge(e.paymentStatus)}</td>
+                      {!coachLogin && <td className="p-3">{studentPaymentBadge(e.paymentStatus)}</td>}
                       <td className="p-3">{enrollmentStatusBadge(e.status)}</td>
                       <td className="p-3 text-right">
                         <DropdownMenu>
@@ -331,7 +334,7 @@ export function CoachingStudentsPage() {
 }
 
 /** Grid view carries the same fields as the table — nothing extra. */
-function StudentGridCard({ row: e }: { row: EnrollmentRow }) {
+function StudentGridCard({ row: e, showPayment = true }: { row: EnrollmentRow; showPayment?: boolean }) {
   return (
     <Card className="p-3">
       <div className="flex items-center gap-3">
@@ -353,7 +356,7 @@ function StudentGridCard({ row: e }: { row: EnrollmentRow }) {
         {e.studentPhone ?? "-"} · {fmtDate(e.startDate)}
       </p>
       <div className="mt-2 flex items-center gap-1.5">
-        {studentPaymentBadge(e.paymentStatus)}
+        {showPayment && studentPaymentBadge(e.paymentStatus)}
         {enrollmentStatusBadge(e.status)}
       </div>
     </Card>
