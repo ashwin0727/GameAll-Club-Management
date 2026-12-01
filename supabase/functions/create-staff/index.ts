@@ -25,7 +25,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { buildDefaultPassword, buildStaffLogin } from "../_shared/staff-login.ts";
+import { buildCoachPassword, buildDefaultPassword, buildStaffLogin } from "../_shared/staff-login.ts";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -49,6 +49,8 @@ interface CreateStaffRequest {
   title?: string;
   notes?: string;
   avatarUrl?: string;
+  /** The account is for a coach (Add Coach): its temporary password is <first name><HHMMSS>@gameall.co. */
+  forCoach?: boolean;
 }
 
 function json(body: unknown, status: number): Response {
@@ -122,7 +124,12 @@ Deno.serve(async (req) => {
       return json({ error: "This person also works at another facility, so their password can't be reset from here." }, 409);
     }
 
-    const password = buildDefaultPassword(facility.name, new Date(), timeZone);
+    // A coach's password follows the coach format; anyone else keeps the facility format.
+    const { data: coachRow } = await admin.from("coaches").select("id").eq("facility_id", body.facilityId).eq("user_id", body.userId).maybeSingle();
+    const { data: nameRow } = await admin.from("profiles").select("full_name").eq("id", body.userId).maybeSingle();
+    const resetFirst = (nameRow?.full_name ?? "").trim().split(/s+/)[0] ?? "";
+    const now = new Date();
+    const password = coachRow ? buildCoachPassword(resetFirst, now, timeZone) : buildDefaultPassword(facility.name, now, timeZone);
     const { error: updateError } = await admin.auth.admin.updateUserById(body.userId, { password });
     if (updateError) {
       console.error("[create-staff] password reset failed", updateError.message);
@@ -176,7 +183,7 @@ Deno.serve(async (req) => {
   }
 
   const now = new Date();
-  const password = buildDefaultPassword(facility.name, now, timeZone);
+  const password = body.forCoach ? buildCoachPassword(firstName, now, timeZone) : buildDefaultPassword(facility.name, now, timeZone);
 
   // Two people with the same first name created in the same second would collide — count up until one is free.
   let loginEmail = "";

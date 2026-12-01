@@ -53,6 +53,7 @@ export const SESSION_STATUS_LABEL: Record<SessionStatus, string> = {
   IN_PROGRESS: "In Progress",
   COMPLETED: "Completed",
   CANCELLED: "Cancelled",
+  SKIPPED: "Skipped",
 };
 
 export function sessionStatusBadge(s: SessionStatus) {
@@ -62,6 +63,7 @@ export function sessionStatusBadge(s: SessionStatus) {
     IN_PROGRESS: "warning",
     COMPLETED: "secondary",
     CANCELLED: "destructive",
+    SKIPPED: "secondary",
   };
   return <Badge variant={map[s]}>{SESSION_STATUS_LABEL[s]}</Badge>;
 }

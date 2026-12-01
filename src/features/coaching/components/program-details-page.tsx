@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { programWeeks, sessionsPerStudent } from "@/features/coaching/student-dates";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DisabledReason } from "@/components/ui/tooltip";
@@ -42,7 +43,6 @@ import {
   SESSIONS_PER_WEEK,
   SESSION_DURATIONS,
   SKILL_LEVELS,
-  addWeeksIso,
   programStructurePresetsForSport,
 } from "@/features/coaching/components/use-program-wizard-form";
 import type { ProgramDetail, ProgramFeeType, ProgramPaymentMode, ProgramType } from "@/features/coaching/types";
@@ -202,9 +202,8 @@ export function ProgramDetailsPage({ programId }: { programId: string }) {
           const fields = [
             { label: "Session Duration", value: `${p.defaultDurationMinutes} min` },
             { label: "Sessions Per Week", value: p.sessionsPerWeek != null ? String(p.sessionsPerWeek) : null },
-            { label: "Program Duration", value: p.startDate && p.endDate ? durationWeeksLabel(p) : null },
+            { label: "Program Duration", value: durationWeeksLabel(p) === "-" ? null : durationWeeksLabel(p) },
             { label: "Start Date", value: p.startDate ? fmtDate(p.startDate) : null },
-            { label: "End Date", value: p.endDate ? fmtDate(p.endDate) : null },
             { label: "Max Capacity", value: String(p.defaultCapacity) },
             { label: "Minimum Students", value: p.minCapacity != null ? String(p.minCapacity) : null },
             { label: "Total Sessions", value: totalSessions(p) === "-" ? null : totalSessions(p) },
@@ -495,14 +494,12 @@ function EditProgramDetailsDialog({ program, onClose, onSaved }: { program: Prog
   const [sessionsPerWeek, setSessionsPerWeek] = useState(program.sessionsPerWeek ?? 3);
 
   const startDate = program.startDate ?? "";
-  const weeksFromDates =
-    program.startDate && program.endDate
-      ? Math.max(1, Math.round((new Date(program.endDate).getTime() - new Date(program.startDate).getTime()) / (7 * 86_400_000)))
-      : null;
+  const weeksFromDates = programWeeks(program);
   const isWeeksPreset = weeksFromDates != null && PROGRAM_DURATIONS.some((d) => d.value === String(weeksFromDates));
   const [durationWeeks, setDurationWeeks] = useState(weeksFromDates == null ? "12" : isWeeksPreset ? String(weeksFromDates) : "custom");
   const [start, setStart] = useState(startDate || new Date().toISOString().slice(0, 10));
-  const [customEndDate, setCustomEndDate] = useState(!isWeeksPreset ? (program.endDate ?? "") : "");
+  // A custom length is a number of weeks (a program has no end date: each student gets their own when they join).
+  const [customWeeks, setCustomWeeks] = useState(!isWeeksPreset && weeksFromDates != null ? String(weeksFromDates) : "");
 
   const [maxCapacity, setMaxCapacity] = useState(String(program.defaultCapacity));
   const [minCapacity, setMinCapacity] = useState(program.minCapacity != null ? String(program.minCapacity) : "");
@@ -511,7 +508,7 @@ function EditProgramDetailsDialog({ program, onClose, onSaved }: { program: Prog
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const endDate = durationWeeks === "custom" ? customEndDate : addWeeksIso(start, Number(durationWeeks));
+  const weeks = durationWeeks === "custom" ? Number(customWeeks) || 0 : Number(durationWeeks);
 
   // Sessions Per Week has to match every active batch's Coaching Days Per Week (3 sessions a week = batches on exactly 3 days).
   const mismatchedBatches = program.batches.filter((b) => b.status === "ACTIVE" && b.daysOfWeek.length !== sessionsPerWeek);
@@ -533,7 +530,7 @@ function EditProgramDetailsDialog({ program, onClose, onSaved }: { program: Prog
         defaultDurationMinutes: sessionDuration === "custom" ? Number(customDuration) || program.defaultDurationMinutes : Number(sessionDuration),
         sessionsPerWeek,
         startDate: start,
-        endDate,
+        sessionCount: weeks > 0 ? sessionsPerWeek * weeks : null,
         defaultCapacity: Number(maxCapacity) || program.defaultCapacity,
         minCapacity: minCapacity.trim() ? Number(minCapacity) : null,
         programStructure: structure,
@@ -603,12 +600,12 @@ function EditProgramDetailsDialog({ program, onClose, onSaved }: { program: Prog
               <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
             </Field>
             {durationWeeks === "custom" ? (
-              <Field label="End Date">
-                <Input type="date" min={start} value={customEndDate} onChange={(e) => setCustomEndDate(e.target.value)} />
+              <Field label="Number of Weeks">
+                <Input type="number" min="1" step="1" onWheel={blurOnWheel} className={NO_SPINNER_INPUT} value={customWeeks} onChange={(e) => setCustomWeeks(e.target.value)} />
               </Field>
             ) : (
-              <Field label="End Date (Computed)">
-                <Input type="date" value={endDate} disabled />
+              <Field label="Sessions Per Student">
+                <Input value={String(sessionsPerWeek * weeks)} disabled />
               </Field>
             )}
           </div>
@@ -787,17 +784,14 @@ function EditPricingDialog({ program, onClose, onSaved }: { program: ProgramDeta
 /** Real total sessions — sessions per week × the weeks the program runs — falling back to the
  *  legacy `sessionCount` ("sessions per package") field only when that can't be computed. */
 function durationWeeksLabel(p: ProgramDetail): string {
-  if (!p.startDate || !p.endDate) return "-";
-  const weeks = Math.max(1, Math.round((new Date(p.endDate).getTime() - new Date(p.startDate).getTime()) / (7 * 86_400_000)));
-  return `${weeks} Weeks`;
+  const weeks = programWeeks(p);
+  return weeks != null ? `${weeks} Weeks` : "-";
 }
 
+/** The sessions every student gets. A program has no end date: each student gets their own when they join. */
 function totalSessions(p: ProgramDetail): string {
-  if (p.sessionsPerWeek && p.startDate && p.endDate) {
-    const weeks = Math.max(1, Math.round((new Date(p.endDate).getTime() - new Date(p.startDate).getTime()) / (7 * 86_400_000)));
-    return String(p.sessionsPerWeek * weeks);
-  }
-  return p.sessionCount != null ? String(p.sessionCount) : "-";
+  const n = sessionsPerStudent(p);
+  return n != null ? String(n) : "-";
 }
 
 function Back() {

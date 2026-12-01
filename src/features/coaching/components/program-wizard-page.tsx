@@ -374,12 +374,12 @@ export function ProgramWizardPage() {
                   <Input type="date" value={form.startDate} onChange={(e) => form.setStartDate(e.target.value)} />
                 </Field>
                 {form.durationWeeks === "custom" ? (
-                  <Field label="End Date">
-                    <Input type="date" min={form.startDate} value={form.customEndDate} onChange={(e) => form.setCustomEndDate(e.target.value)} />
+                  <Field label="Number of Weeks">
+                    <Input type="number" min="1" step="1" onWheel={blurOnWheel} className={NO_SPINNER_INPUT} value={form.customWeeks} onChange={(e) => form.setCustomWeeks(e.target.value)} />
                   </Field>
                 ) : (
-                  <Field label="End Date (Computed)">
-                    <Input type="date" value={form.endDate} disabled />
+                  <Field label="Sessions per Student" hint="Each student gets their own end date when they join.">
+                    <Input value={String(form.sessionsPerWeek * form.weeksInProgram)} disabled />
                   </Field>
                 )}
               </div>
@@ -658,7 +658,6 @@ export function ProgramWizardPage() {
                     <ReviewRow icon={Repeat} label="Sessions per Week" value={String(form.sessionsPerWeek)} />
                     <ReviewRow icon={Calendar} label="Program Duration" value={form.weeksInProgram > 0 ? `${form.weeksInProgram} Weeks` : "-"} />
                     <ReviewRow icon={Calendar} label="Start Date" value={fmtReviewDate(form.startDate)} />
-                    <ReviewRow icon={Calendar} label="End Date" value={fmtReviewDate(form.endDate)} />
                     <ReviewRow icon={UsersIcon} label="Max Capacity" value={`${form.maxCapacity} Students`} />
                     {form.minCapacity.trim() && <ReviewRow icon={UsersIcon} label="Minimum Students" value={`${form.minCapacity} Students`} />}
                   </div>

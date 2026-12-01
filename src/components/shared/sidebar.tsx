@@ -186,7 +186,7 @@ export function Sidebar({ role }: { role: Role }) {
           <BrandWordmark className="h-8 sm:h-8" />
         </div>
 
-        <nav className="flex-1 space-y-1.5 overflow-y-auto p-3">
+        <nav data-tour="sidebar-nav" className="flex-1 space-y-1.5 overflow-y-auto p-3">
           {renderGroup("main")}
           {NAV_SECTIONS.map((section) => {
             const rendered = section.groups.map(renderGroup).filter(Boolean);

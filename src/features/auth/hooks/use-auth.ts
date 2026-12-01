@@ -149,9 +149,14 @@ export function useUpdatePassword() {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: (password: string) => getAuthService().updatePassword(password),
+    // After the password is changed the person signs in again with it: end the (recovery / first-sign-in) session and go to the
+    // login page, instead of sitting on the reset page.
+    mutationFn: async (password: string) => {
+      await getAuthService().updatePassword(password);
+      await getAuthService().logout();
+    },
     onSuccess: () => {
-      router.replace("/dashboard");
+      router.replace("/login?reset=success");
       router.refresh();
     },
   });

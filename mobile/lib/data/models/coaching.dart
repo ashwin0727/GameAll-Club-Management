@@ -68,13 +68,17 @@ enum SessionStatus {
   confirmed,
   inProgress,
   completed,
-  cancelled;
+  cancelled,
+
+  /// The coach or owner marked the session as not held; every student on it gets one more session.
+  skipped;
 
   static SessionStatus fromJson(String? v) => switch (v) {
         'CONFIRMED' => SessionStatus.confirmed,
         'IN_PROGRESS' => SessionStatus.inProgress,
         'COMPLETED' => SessionStatus.completed,
         'CANCELLED' => SessionStatus.cancelled,
+        'SKIPPED' => SessionStatus.skipped,
         _ => SessionStatus.scheduled,
       };
   String toJson() => switch (this) {
@@ -82,6 +86,7 @@ enum SessionStatus {
         SessionStatus.inProgress => 'IN_PROGRESS',
         SessionStatus.completed => 'COMPLETED',
         SessionStatus.cancelled => 'CANCELLED',
+        SessionStatus.skipped => 'SKIPPED',
         SessionStatus.scheduled => 'SCHEDULED',
       };
   String get label => switch (this) {
@@ -89,6 +94,7 @@ enum SessionStatus {
         SessionStatus.inProgress => 'In Progress',
         SessionStatus.completed => 'Completed',
         SessionStatus.cancelled => 'Cancelled',
+        SessionStatus.skipped => 'Skipped',
         SessionStatus.scheduled => 'Scheduled',
       };
   bool get isLive => this == SessionStatus.scheduled || this == SessionStatus.confirmed;
@@ -1255,8 +1261,10 @@ class EnrollmentPage {
 }
 
 class EnrollmentSessionRef {
-  const EnrollmentSessionRef({required this.id, required this.startAt, required this.programName, required this.courtName, required this.status});
+  const EnrollmentSessionRef({required this.id, required this.startAt, required this.programName, required this.courtName, required this.status, this.notJoined = false});
   final String id;
+  /// The coach marked this student Not Joined for this session (one more session was added for them).
+  final bool notJoined;
   final DateTime startAt;
   final String programName;
   final String courtName;
@@ -1267,6 +1275,7 @@ class EnrollmentSessionRef {
         programName: j['programName'] as String? ?? '',
         courtName: j['courtName'] as String? ?? '',
         status: SessionStatus.fromJson(j['status'] as String?),
+        notJoined: j['attendance'] == 'NOT_JOINED',
       );
 }
 
@@ -1328,9 +1337,13 @@ class EnrollmentDetail {
     required this.progressNotes,
     required this.canViewProgress,
     this.batchName,
+    this.extraSessions = 0,
   });
 
   final String? batchName;
+
+  /// Sessions added because this student (or the session) missed one; the end date already includes them.
+  final int extraSessions;
   final String id;
   final String facilityId;
   final String studentName;
@@ -1359,6 +1372,7 @@ class EnrollmentDetail {
 
   factory EnrollmentDetail.fromJson(Map<String, dynamic> j) => EnrollmentDetail(
         batchName: j['batchName'] as String?,
+        extraSessions: _int(j['extraSessions']),
         id: j['id'] as String,
         facilityId: j['facilityId'] as String,
         studentName: j['studentName'] as String? ?? '',
@@ -1382,6 +1396,32 @@ class EnrollmentDetail {
         payments: _rows(j['payments']).map(EnrollmentPaymentRef.fromJson).toList(),
         canViewProgress: j['progressNotes'] != null,
         progressNotes: _rows(j['progressNotes']).map(EnrollmentProgressNote.fromJson).toList(),
+      );
+}
+
+/// A session of the coach's that has started and still has to be marked Completed or Skipped.
+class PendingSession {
+  const PendingSession({
+    required this.id,
+    required this.programName,
+    required this.batchName,
+    required this.startAt,
+    required this.endAt,
+    required this.enrolledCount,
+  });
+  final String id;
+  final String programName;
+  final String? batchName;
+  final DateTime startAt;
+  final DateTime endAt;
+  final int enrolledCount;
+  factory PendingSession.fromJson(Map<String, dynamic> j) => PendingSession(
+        id: j['id'] as String,
+        programName: j['program_name'] as String? ?? 'Coaching Session',
+        batchName: j['batch_name'] as String?,
+        startAt: DateTime.parse(j['start_at'] as String).toLocal(),
+        endAt: DateTime.parse(j['end_at'] as String).toLocal(),
+        enrolledCount: _int(j['enrolled_count']),
       );
 }
 

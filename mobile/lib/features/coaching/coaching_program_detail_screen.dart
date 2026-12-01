@@ -18,6 +18,7 @@ import '../../shared/widgets/states.dart';
 import '../authentication/session_controller.dart';
 import '../staff/staff_common.dart';
 import 'coaching_common.dart';
+import 'student_dates.dart';
 import 'coaching_program_form_screen.dart';
 import 'program_batch_sheet.dart';
 import 'program_lifecycle.dart';
@@ -219,9 +220,8 @@ class _CoachingProgramDetailScreenState extends ConsumerState<CoachingProgramDet
                 _kv(_coachNames(p).length > 1 ? 'Coaches' : 'Coach', _coachNames(p).isEmpty ? 'Not assigned' : _coachNames(p).join(', ')),
                 _kv('Default duration', '${p.defaultDurationMinutes} min'),
                 _kv('Default capacity', '${p.defaultCapacity}'),
-                _kv('Sessions / package', p.sessionCount != null ? '${p.sessionCount}' : '-'),
+                _kv('Sessions per student', sessionsPerStudent(sessionCount: p.sessionCount, sessionsPerWeek: p.sessionsPerWeek, startDate: p.startDate, endDate: p.endDate)?.toString() ?? '-'),
                 _kv('Start date', coachDate(p.startDate)),
-                _kv('End date', coachDate(p.endDate)),
                 if (p.sessionsPerWeek != null) _kv('Sessions / week', '${p.sessionsPerWeek}'),
                 // Fees and payment terms are not a coach's business.
                 if (!ref.read(sessionControllerProvider).coachLogin) ...[

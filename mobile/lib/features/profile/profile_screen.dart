@@ -20,6 +20,7 @@ import '../../data/repositories/repository_providers.dart';
 import '../../shared/widgets/app_bottom_nav.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../authentication/session_controller.dart';
+import '../tour/tour_gate.dart';
 import '../../core/access/access.dart';
 
 /// Profile & settings — the owner's home for everything that isn't day-to-day
@@ -415,6 +416,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
 
             _Section(label: 'Support', children: [
+              _NavRow(
+                  icon: Icons.tour_outlined,
+                  label: 'Take the app tour',
+                  onTap: () => TourReplay.request(welcome: true)),
               _NavRow(
                   icon: Icons.help_outline_rounded,
                   label: 'Help Centre',

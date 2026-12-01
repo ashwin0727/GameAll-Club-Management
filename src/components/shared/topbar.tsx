@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, CalendarDays, Check, ChevronDown, LogOut, Menu, User } from "lucide-react";
+import { Building2, CalendarDays, Check, ChevronDown, CircleHelp, LogOut, Menu, User } from "lucide-react";
+import { useTour } from "@/features/tour/tour-provider";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -40,6 +41,7 @@ const CHIP = "flex h-10 items-center gap-2 rounded-lg border border-border bg-ca
 
 export function Topbar({ profile }: { profile: Profile }) {
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
+  const tour = useTour();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const { data: facility } = useFacility();
   // "All Sports" by default; the user can tick any combination and every page follows.
@@ -137,12 +139,24 @@ export function Topbar({ profile }: { profile: Profile }) {
 
       <NotificationBell />
 
+      {tour.available && (
+        <button
+          type="button"
+          onClick={tour.replay}
+          aria-label="Take a tour of this page"
+          title="Take a tour of this page"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <CircleHelp className="h-4 w-4" aria-hidden />
+        </button>
+      )}
+
       <div className="hidden h-8 w-px bg-border sm:block" aria-hidden />
 
       {/* Account */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="flex items-center gap-2.5 rounded-lg outline-none focus:outline-none focus-visible:outline-none">
+          <button data-tour="account-menu" className="flex items-center gap-2.5 rounded-lg outline-none focus:outline-none focus-visible:outline-none">
             <Avatar className="h-9 w-9">
               <AvatarFallback className="bg-primary text-sm font-semibold text-primary-foreground">
                 {getInitials(profile.full_name)}

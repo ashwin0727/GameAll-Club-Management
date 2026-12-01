@@ -23,6 +23,7 @@ import '../authentication/session_controller.dart';
 import '../staff/staff_common.dart';
 import 'coaching_billing.dart';
 import 'coaching_common.dart';
+import 'student_dates.dart';
 import '../../shared/widgets/app_dropdown.dart';
 
 /// Coaching → Manage Students → Add Student — mirrors
@@ -152,15 +153,26 @@ class _CoachingAddStudentScreenState extends ConsumerState<CoachingAddStudentScr
     await _refreshCycles();
   }
 
-  /// Monthly programs only — the months between the start date and the program end, by the database.
+  /// This student's own end date: their Nth session counting the chosen batch's days from the day they start (a program has no end
+  /// date). Mirrors what the database stores when the enrollment is created.
+  String? get _studentEnd {
+    final p = _program;
+    if (p == null) return null;
+    final chosen = _batches.where((b) => b.id == _batchId).firstOrNull;
+    final days = chosen != null ? chosen.daysOfWeek : _batches.expand((b) => b.daysOfWeek).toSet().toList();
+    return studentEndDate(days, _iso(_startDate), sessionsPerStudent(sessionCount: p.sessionCount, startDate: p.startDate, endDate: p.endDate));
+  }
+
+  /// Monthly programs only — the months between the start date and the student's end date, by the database.
   Future<void> _refreshCycles() async {
     final p = _program;
-    if (p == null || !p.isMonthly || p.endDate == null) {
+    final end = _studentEnd;
+    if (p == null || !p.isMonthly || end == null) {
       if (mounted) setState(() => _cycles = null);
       return;
     }
     try {
-      final c = await ref.read(coachingRepositoryProvider).getBillingCycles(_iso(_startDate), p.endDate);
+      final c = await ref.read(coachingRepositoryProvider).getBillingCycles(_iso(_startDate), end);
       if (mounted && _program?.id == p.id) setState(() => _cycles = c);
     } on AppException {
       if (mounted) setState(() => _cycles = null);
@@ -206,8 +218,8 @@ class _CoachingAddStudentScreenState extends ConsumerState<CoachingAddStudentScr
       setState(() => _error = 'This program has no active batches available for enrollment.');
       return;
     }
-    if (program.isMonthly && (program.endDate == null || _cycles == null)) {
-      setState(() => _error = "This monthly program's total cannot be worked out. It needs an end date.");
+    if (program.isMonthly && (_studentEnd == null || _cycles == null)) {
+      setState(() => _error = "This monthly program's total cannot be worked out. It needs the sessions each student gets and a batch.");
       return;
     }
 
@@ -469,10 +481,10 @@ class _CoachingAddStudentScreenState extends ConsumerState<CoachingAddStudentScr
             child: Text(DateFormat('d MMM yyyy').format(_startDate)),
           ),
         ),
-        if (p.endDate != null)
+        if (_studentEnd != null)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: Text('Ends with the program on ${coachDate(p.endDate)}.', style: AppTypography.caption(context)),
+            child: Text('Their coaching ends on ${coachDate(_studentEnd)}.', style: AppTypography.caption(context)),
           ),
       ],
     ];
@@ -486,7 +498,12 @@ class _CoachingAddStudentScreenState extends ConsumerState<CoachingAddStudentScr
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: (full && !selected) || _saving ? null : () => setState(() => _batchId = b.id),
+        onTap: (full && !selected) || _saving
+            ? null
+            : () {
+                setState(() => _batchId = b.id);
+                _refreshCycles();
+              },
         child: Opacity(
           opacity: full && !selected ? 0.5 : 1,
           child: Container(
@@ -536,9 +553,9 @@ class _CoachingAddStudentScreenState extends ConsumerState<CoachingAddStudentScr
       AppCard(
         child: Column(
           children: [
-            _sumRow('Program length', programLengthLabel(_startDate, p.endDate == null ? null : DateTime.tryParse(p.endDate!)) ?? '-'),
+            _sumRow('Program length', programLengthLabel(_startDate, _studentEnd == null ? null : DateTime.tryParse(_studentEnd!)) ?? '-'),
             _sumRow('Sessions', p.sessionCount == null ? '-' : '${p.sessionCount}'),
-            _sumRow('Program ends', p.endDate == null ? '-' : coachDate(p.endDate)),
+            _sumRow('Student end date', _studentEnd == null ? '-' : coachDate(_studentEnd)),
           ],
         ),
       ),
@@ -555,7 +572,7 @@ class _CoachingAddStudentScreenState extends ConsumerState<CoachingAddStudentScr
                   const Divider(height: AppSpacing.lg),
                   if (p.isMonthly) ...[
                     _sumRow('Amount per month', coachMoney(p.chargeMinor), bold: true),
-                    _sumRow('Monthly charges (until ${coachDate(p.endDate)})', '× $cycles'),
+                    _sumRow('Monthly charges (until ${coachDate(_studentEnd)})', '× $cycles'),
                     _sumRow('Total payable', coachMoney(p.chargeMinor * cycles), bold: true),
                     if (perSessionMinor(p.chargeMinor * cycles, p.sessionCount) != null)
                       _sumRow('≈ per session (${p.sessionCount} sessions)', coachMoney(perSessionMinor(p.chargeMinor * cycles, p.sessionCount)!)),

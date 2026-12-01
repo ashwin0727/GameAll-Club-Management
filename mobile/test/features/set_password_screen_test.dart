@@ -157,13 +157,14 @@ void main() {
     expect(_calls, isEmpty);
   });
 
-  testWidgets('the process is unchanged: a good password is saved, the reset flag cleared and the session refreshed', (tester) async {
+  testWidgets('the process is unchanged: a good password is saved, the reset flag cleared, then the user is signed out and sent to the login page', (tester) async {
     await _open(tester);
     await tester.enterText(_newPw(), 'Abcdef1!');
     await tester.enterText(_confirmPw(), 'Abcdef1!');
     await _tapText(tester, find.text('Reset Password').last);
     await tester.pumpAndSettle();
-    expect(_calls, ['updateUser Abcdef1!', 'markComplete', 'refresh']);
+    expect(_calls, ['updateUser Abcdef1!', 'markComplete', 'signOut']);
+    expect(find.text('sign-in page'), findsOneWidget);
   });
 
   testWidgets('a server error shows its message and nothing else runs', (tester) async {

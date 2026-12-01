@@ -38,6 +38,7 @@ import '../../shared/widgets/tab_pop_scope.dart';
 import '../../shared/widgets/states.dart';
 import '../authentication/session_controller.dart';
 import '../notifications/notification_providers.dart';
+import '../tour/tour_targets.dart';
 import '../../shared/widgets/smooth_switcher.dart';
 import '../../core/access/access.dart';
 
@@ -372,7 +373,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         actions: [
           Consumer(builder: (context, ref, _) {
             final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
-            return IconButton(
+            return TourTarget(id: 'home.bell', child: IconButton(
               tooltip: 'Notifications',
               onPressed: () async {
                 await context.push(AppRoutes.notifications);
@@ -383,7 +384,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 label: Text(unread > 99 ? '99+' : '$unread'),
                 child: Icon(Icons.notifications_none_rounded, color: context.tokens.textSecondary),
               ),
-            );
+            ));
           }),
           Padding(
             padding: const EdgeInsets.only(left: AppSpacing.xs, right: AppSpacing.lg),

@@ -827,6 +827,41 @@ class CoachingRepository {
     }
   }
 
+  /// Marks a session that has started Completed or Skipped (coach, or anyone who may edit sessions). A skipped session gives every
+  /// student on it one more session (migration 0217).
+  Future<void> markSession(String sessionId, {required bool skipped, String? note}) async {
+    try {
+      await _client.rpc('mark_coaching_session', params: {
+        'p_session_id': sessionId,
+        'p_outcome': skipped ? 'SKIPPED' : 'COMPLETED',
+        'p_note': note,
+      });
+    } catch (e) {
+      throw _map(e);
+    }
+  }
+
+  /// The student did not come to this session: it is marked Not Joined and one more session is added for them on the batch's next
+  /// day (their end date moves; the program is untouched). Returns the student's new end date.
+  Future<String?> markStudentNotJoined(String enrollmentId, String sessionId) async {
+    try {
+      final data = await _client.rpc('mark_student_not_joined', params: {'p_enrollment_id': enrollmentId, 'p_session_id': sessionId});
+      return (_obj(data))['endDate'] as String?;
+    } catch (e) {
+      throw _map(e);
+    }
+  }
+
+  /// The coach's sessions that have started and are not marked yet (the mandatory Completed / Skipped prompt).
+  Future<List<PendingSession>> listCoachPendingSessions(String facilityId) async {
+    try {
+      final data = await _client.rpc('list_coach_pending_sessions', params: {'p_facility_id': facilityId});
+      return _rows(data).map(PendingSession.fromJson).toList();
+    } catch (e) {
+      throw _map(e);
+    }
+  }
+
   Future<void> addSessionStudent(String sessionId, String enrollmentId) async {
     try {
       await _client.rpc('add_session_student', params: {'p_session_id': sessionId, 'p_enrollment_id': enrollmentId});

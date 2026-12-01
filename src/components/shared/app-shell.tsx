@@ -3,6 +3,7 @@
 import { Sidebar } from "@/components/shared/sidebar";
 import { Topbar } from "@/components/shared/topbar";
 import { RouteGuard } from "@/features/access/route-guard";
+import { TourProvider } from "@/features/tour/tour-provider";
 import { PermissionProvider } from "@/features/auth/context/permission-provider";
 import type { FacilityContext } from "@/features/auth/api/auth.api";
 import type { Profile } from "@/features/auth/types";
@@ -27,7 +28,9 @@ export function AppShell({
   );
 
   return facilityContext ? (
-    <PermissionProvider context={facilityContext}>{shell}</PermissionProvider>
+    <PermissionProvider context={facilityContext}>
+      <TourProvider>{shell}</TourProvider>
+    </PermissionProvider>
   ) : (
     shell
   );

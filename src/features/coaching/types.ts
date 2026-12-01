@@ -15,7 +15,7 @@ export type ProgramPaymentMode = "OFFLINE" | "ONLINE" | "BOTH";
 /** ONE_TIME → one Razorpay payment link; MONTHLY → a Razorpay subscription charged monthly until the program ends.
  *  For MONTHLY, the program's price is the fee PER MONTH. */
 export type ProgramFeeType = "ONE_TIME" | "MONTHLY";
-export type SessionStatus = "SCHEDULED" | "CONFIRMED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+export type SessionStatus = "SCHEDULED" | "CONFIRMED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "SKIPPED";
 /** PENDING_PAYMENT = a Player-app enrolment waiting for its payment: no seat, not on the roster (shown as "Payment Incomplete"). */
 export type EnrollmentStatus = "ACTIVE" | "PAUSED" | "COMPLETED" | "CANCELLED" | "PENDING_PAYMENT";
 export type EnrollmentPaymentStatus = "INCLUDED" | "PAID" | "PARTIAL" | "PENDING";
@@ -557,6 +557,19 @@ export interface SessionBatch {
   totalCount: number;
 }
 
+/** A started session the coach still has to mark Completed or Skipped (migration 0217). */
+export interface PendingSession {
+  id: string;
+  programId: string | null;
+  programName: string;
+  batchId: string | null;
+  batchName: string | null;
+  startAt: string;
+  endAt: string;
+  enrolledCount: number;
+  status: SessionStatus;
+}
+
 export interface SessionPage {
   sessions: SessionRow[];
   totalCount: number;
@@ -731,7 +744,11 @@ export interface EnrollmentDetail {
     programName: string;
     courtName: string;
     status: SessionStatus;
+    /** Whether the student came: ENROLLED (on the roster) or NOT_JOINED (marked absent; one more session was added). */
+    attendance?: "ENROLLED" | "NOT_JOINED";
   }[];
+  /** Sessions added to this student because they missed one (or a session was skipped). */
+  extraSessions?: number;
   payments: { id: string; amountMinor: number; paidAt: string; method: string | null; reference: string | null }[];
   progressNotes:
     | {

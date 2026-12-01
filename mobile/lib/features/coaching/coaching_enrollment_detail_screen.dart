@@ -71,6 +71,35 @@ class _CoachingEnrollmentDetailScreenState extends ConsumerState<CoachingEnrollm
     }
   }
 
+  /// The student did not come to this session: mark them Not Joined. One more session is added for them on the batch's next day.
+  Future<void> _markNotJoined(EnrollmentDetail e, EnrollmentSessionRef s) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Mark Not Joined?'),
+        content: Text('${e.studentName} did not come on ${coachDateTime(s.startAt)}. One more session will be added for them on the next day of their batch, and their end date moves by one session.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Keep')),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Mark Not Joined')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final end = await ref.read(coachingRepositoryProvider).markStudentNotJoined(e.id, s.id);
+      _changed = true;
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(end == null ? 'Marked Not Joined.' : 'Marked Not Joined. New end date: ${coachDate(end)}.')));
+      }
+    } on AppException catch (err) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _delete() async {
     final e = _e!;
     setState(() => _busy = true);
@@ -206,7 +235,8 @@ class _CoachingEnrollmentDetailScreenState extends ConsumerState<CoachingEnrollm
           SegmentedTabs(tabs: tabs, index: tab, onChanged: (i) => setState(() => _tab = i)),
           const SizedBox(height: AppSpacing.md),
           if (tabs[tab] == 'Overview') _overview(e, showPricing: !coach),
-          if (tabs[tab] == 'Sessions') ..._sessions(e, linkSessions: !coach),
+          if (tabs[tab] == 'Sessions')
+            ..._sessions(e, linkSessions: !coach, canMarkAttendance: coach || canManage || session.can('COACHING_EDIT_SESSION') as bool),
           if (tabs[tab] == 'Payments') ..._payments(e),
           if (tabs[tab] == 'Progress') ..._progress(e, canProgress),
           const SizedBox(height: AppSpacing.xl),
@@ -225,6 +255,14 @@ class _CoachingEnrollmentDetailScreenState extends ConsumerState<CoachingEnrollm
             _kv('Coach', e.coachName ?? '-'),
             _kv('Start date', coachDate(e.startDate)),
             _kv('End date', coachDate(e.endDate)),
+            if (e.extraSessions > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                child: Text(
+                  '${e.extraSessions} extra ${e.extraSessions == 1 ? 'session was' : 'sessions were'} added for a missed session, so the end date moved.',
+                  style: AppTypography.caption(context),
+                ),
+              ),
             if (showPricing) _kv('Pricing', e.pricingType),
             _kv('Enrolled', coachDate(e.createdAt)),
             if (e.notes != null && e.notes!.isNotEmpty) ...[
@@ -235,7 +273,7 @@ class _CoachingEnrollmentDetailScreenState extends ConsumerState<CoachingEnrollm
         ),
       );
 
-  List<Widget> _sessions(EnrollmentDetail e, {bool linkSessions = true}) {
+  List<Widget> _sessions(EnrollmentDetail e, {bool linkSessions = true, bool canMarkAttendance = false}) {
     if (e.sessions.isEmpty) {
       return [Text('Not on any session rosters yet.', style: AppTypography.secondary(context))];
     }
@@ -260,7 +298,21 @@ class _CoachingEnrollmentDetailScreenState extends ConsumerState<CoachingEnrollm
                       ],
                     ),
                   ),
-                  StatusBadge(label: s.status.label, tone: sessionTone(s.status)),
+                  if (s.notJoined) ...[
+                    const StatusBadge(label: 'Not Joined', tone: StatusTone.warning),
+                  ] else ...[
+                    // Only a session that has started and was held (not skipped or cancelled) can be marked: the student did not come.
+                    if (canMarkAttendance &&
+                        !s.startAt.isAfter(DateTime.now()) &&
+                        s.status != SessionStatus.skipped &&
+                        s.status != SessionStatus.cancelled &&
+                        e.status == EnrollmentStatus.active)
+                      TextButton(
+                        onPressed: _busy ? null : () => _markNotJoined(e, s),
+                        child: const Text('Not Joined'),
+                      ),
+                    StatusBadge(label: s.status.label, tone: sessionTone(s.status)),
+                  ],
                 ],
               ),
             ))

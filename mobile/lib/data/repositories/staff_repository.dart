@@ -119,9 +119,11 @@ class StaffRepository {
     String? title,
     String? notes,
     String? avatarUrl,
+    bool forCoach = false,
   }) async {
     try {
       final res = await _client.functions.invoke('create-staff', body: {
+        if (forCoach) 'forCoach': true,
         'facilityId': facilityId,
         'firstName': firstName,
         'lastName': lastName,

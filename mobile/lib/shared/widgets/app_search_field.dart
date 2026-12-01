@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../features/tour/tour_targets.dart';
+
 /// One reusable search field (spec §14) — Guest Players, Members, and any
 /// future search UI all use this instead of hand-rolling their own
 /// TextField+prefixIcon combination.
@@ -17,7 +19,9 @@ class AppSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return TourTarget(
+      id: 'page.search',
+      child: TextField(
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
@@ -39,6 +43,6 @@ class AppSearchField extends StatelessWidget {
           },
         ),
       ),
-    );
+    ));
   }
 }

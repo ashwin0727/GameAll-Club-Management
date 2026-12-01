@@ -20,7 +20,8 @@ import { useFacilitySportOptions } from "@/features/facility/hooks/use-facility-
 import { isValidEmail, sanitizePhoneDigits } from "@/features/coaching/add-coach-validation";
 import type { EnrollmentBillingLink, ProgramDetail, ProgramRow } from "@/features/coaching/types";
 import { blurOnWheel, fmtDate, money, NO_SPINNER_INPUT } from "@/features/coaching/components/shared";
-import { chargeDates, perSessionMinor, programLengthLabel, programTotalSessions } from "@/features/coaching/billing-schedule";
+import { chargeDates, perSessionMinor, programLengthLabel } from "@/features/coaching/billing-schedule";
+import { sessionsPerStudent, studentEndDate } from "@/features/coaching/student-dates";
 import { cn } from "@/lib/utils";
 
 const STEPS = ["Student Details", "Program & Enrollment", "Review & Confirm", "Payment", "Success"] as const;
@@ -180,6 +181,13 @@ export function AddStudentWizardPage() {
       .catch(() => setProgram(null));
   }, [programId]);
 
+  // A student's end date is their own: their Nth session counting the batch's days from the day they start (the same rule the database stores).
+  const batchDays = (() => {
+    const chosen = program?.batches.find((b) => b.id === batchId);
+    return chosen ? chosen.daysOfWeek : [...new Set((program?.batches ?? []).flatMap((b) => b.daysOfWeek))];
+  })();
+  const studentEnd = program && startDate ? studentEndDate(batchDays, startDate, sessionsPerStudent(program)) : null;
+
   useEffect(() => {
     if (program?.feeType !== "MONTHLY" || !startDate) {
       setBillingCycles(null);
@@ -187,13 +195,13 @@ export function AddStudentWizardPage() {
     }
     let cancelled = false;
     getCoachingService()
-      .getBillingCycles(startDate, program.endDate)
+      .getBillingCycles(startDate, studentEnd)
       .then((c) => !cancelled && setBillingCycles(c))
       .catch(() => !cancelled && setBillingCycles(null));
     return () => {
       cancelled = true;
     };
-  }, [program, startDate]);
+  }, [program, startDate, studentEnd]);
 
   // After the link is generated, watch for the student paying it: ask Razorpay on a short timer and when
   // this tab regains focus, so the wizard moves on by itself the moment the payment lands.
@@ -251,7 +259,7 @@ export function AddStudentWizardPage() {
   const noAutoPay = !autoPayOk;
   const onlineAllowed = program ? program.paymentMode !== "OFFLINE" && !noAutoPay : false;
   const offlineAllowed = program ? program.paymentMode !== "ONLINE" || noAutoPay : true;
-  const monthlyNeedsDates = isMonthly && !program?.endDate;
+  const monthlyNeedsDates = isMonthly && !studentEnd;
 
   // One set of rules for both the live inline errors and the "Next Step" gate, so they can
   // never drift apart — the same pattern the Add Coach wizard's "+ New person" fields use.
@@ -590,7 +598,7 @@ export function AddStudentWizardPage() {
                 <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span>{sportName ?? "-"}</span>
                   <span>{program.level}</span>
-                  <span>{program.startDate && program.endDate ? `${fmtDate(program.startDate)} – ${fmtDate(program.endDate)}` : "-"}</span>
+                  <span>{program.startDate ? `Starts ${fmtDate(program.startDate)}` : "-"}</span>
                   <span>{program.isMembershipIncluded ? "Included" : program.defaultPriceMinor != null ? money(program.defaultPriceMinor) : "-"}</span>
                 </div>
               </div>
@@ -665,18 +673,18 @@ export function AddStudentWizardPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <p className="text-xs text-muted-foreground">Program Length</p>
-                <p className="text-sm font-medium">{programLengthLabel(startDate, program.endDate) ?? "-"}</p>
+                <p className="text-sm font-medium">{programLengthLabel(startDate, studentEnd) ?? "-"}</p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Sessions</p>
                 <p className="text-sm font-medium">
-                  {programTotalSessions(program) ?? "-"}
+                  {sessionsPerStudent(program) ?? "-"}
                   {program.sessionsPerWeek ? ` · ${program.sessionsPerWeek} / week` : ""}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Program Ends</p>
-                <p className="text-sm font-medium">{program.endDate ? fmtDate(program.endDate) : "-"}</p>
+                <p className="text-xs text-muted-foreground">Student End Date</p>
+                <p className="text-sm font-medium">{studentEnd ? fmtDate(studentEnd) : "-"}</p>
               </div>
             </div>
             <div className="rounded-lg border border-border p-3 text-sm">
@@ -706,7 +714,7 @@ export function AddStudentWizardPage() {
                         <dd>{money(cycleFeeMinor)}</dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt className="text-muted-foreground">Monthly charges (until {program.endDate ? fmtDate(program.endDate) : "program end"})</dt>
+                        <dt className="text-muted-foreground">Monthly charges (until {studentEnd ? fmtDate(studentEnd) : "the end date"})</dt>
                         <dd>× {cycles}</dd>
                       </div>
                       <div className="flex justify-between font-semibold">
@@ -755,7 +763,7 @@ export function AddStudentWizardPage() {
               {isMonthly && (
                 <p className="mt-1 text-xs text-muted-foreground">
                   {money(cycleFeeMinor)} per month × {cycles} {cycles === 1 ? "month" : "months"}
-                  {program?.endDate ? " · until " + fmtDate(program.endDate) : ""}
+                  {studentEnd ? " · until " + fmtDate(studentEnd) : ""}
                   {startDate ? " · expected dates " + chargeDates(startDate, cycles).map((d) => fmtDate(d)).join(", ") : ""}
                 </p>
               )}
@@ -798,7 +806,7 @@ export function AddStudentWizardPage() {
                   <div className="space-y-3 rounded-lg border border-border p-3">
                     <p className="text-xs text-muted-foreground">
                       {isMonthly
-                        ? `A Razorpay AutoPay link will be created. The student approves it once, then ${money(cycleFeeMinor)} is charged automatically every month for ${cycles} ${cycles === 1 ? "month" : "months"}${program?.endDate ? ` (until ${fmtDate(program.endDate)})` : ""}.`
+                        ? `A Razorpay AutoPay link will be created. The student approves it once, then ${money(cycleFeeMinor)} is charged automatically every month for ${cycles} ${cycles === 1 ? "month" : "months"}${studentEnd ? ` (until ${fmtDate(studentEnd)})` : ""}.`
                         : `A Razorpay payment link for ${money(totalPayableMinor - paidSoFar)} will be created. Share it with the student. The enrollment is marked paid automatically once they pay.`}
                     </p>
                     {billingLink?.shortUrl ? (

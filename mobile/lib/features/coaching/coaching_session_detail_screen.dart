@@ -144,6 +144,9 @@ class _CoachingSessionDetailScreenState extends ConsumerState<CoachingSessionDet
                   ElevatedButton(onPressed: _busy ? null : () => _complete(s), child: const Text('Complete')),
                 if (canEdit && live)
                   OutlinedButton(onPressed: _busy ? null : () => _reschedule(s), child: const Text('Edit')),
+                // A session that has started and was not held: Skipped gives every student on it one more session.
+                if (canEdit && (live || s.status == SessionStatus.inProgress) && !s.startAt.isAfter(DateTime.now()))
+                  OutlinedButton(onPressed: _busy ? null : () => _skip(s), child: const Text('Skip')),
                 if (canCancel && s.status != SessionStatus.completed && s.status != SessionStatus.cancelled)
                   OutlinedButton(onPressed: _busy ? null : () => _cancel(s), child: const Text('Cancel')),
               ],
@@ -353,6 +356,22 @@ class _CoachingSessionDetailScreenState extends ConsumerState<CoachingSessionDet
           notes: notes.isEmpty ? null : notes,
           objectiveResult: result.isEmpty ? null : result,
         ));
+  }
+
+  Future<void> _skip(SessionDetail s) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Skip this session?'),
+        content: const Text('Use this when the session was not held. Every student on it gets one more session, so their end date moves by one session.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Skip Session')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _run(() => ref.read(coachingRepositoryProvider).markSession(s.id, skipped: true));
   }
 
   Future<void> _cancel(SessionDetail s) async {

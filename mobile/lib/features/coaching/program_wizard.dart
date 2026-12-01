@@ -66,14 +66,12 @@ String _iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.
 /// `start` plus `weeks` weeks, as an ISO date.
 String addWeeksIso(DateTime start, int weeks) => _iso(DateTime(start.year, start.month, start.day + weeks * 7));
 
-/// Weeks the program runs: the chosen preset, or — for "custom" — the start→end span rounded to weeks
-/// (0 until the dates make sense).
-int weeksInProgram({required String durationWeeks, required DateTime? start, required DateTime? customEnd}) {
+/// Weeks the program runs: the chosen preset, or — for "custom" — the number of weeks typed (0 until it is a whole number of at least
+/// one). A program has no end date: each STUDENT gets their own when they join.
+int weeksInProgram({required String durationWeeks, String customWeeks = ''}) {
   if (durationWeeks != 'custom') return int.tryParse(durationWeeks) ?? 0;
-  if (start == null || customEnd == null || customEnd.isBefore(start)) return 0;
-  final days = DateTime(customEnd.year, customEnd.month, customEnd.day).difference(DateTime(start.year, start.month, start.day)).inDays;
-  final weeks = (days / 7).round();
-  return weeks < 1 ? 1 : weeks;
+  final w = int.tryParse(customWeeks.trim()) ?? 0;
+  return w < 1 ? 0 : w;
 }
 
 /// What the student actually pays, from what was typed. A "per session" fee is multiplied out over every

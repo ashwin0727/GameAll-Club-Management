@@ -15,6 +15,8 @@ import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_controller.dart';
 import 'features/authentication/session_controller.dart';
+import 'features/coaching/coach_session_prompt.dart';
+import 'features/tour/tour_gate.dart';
 import 'features/authentication/splash_screen.dart' show SplashView, markSplashStart;
 import 'features/notifications/notification_providers.dart';
 import 'features/notifications/push_service.dart';
@@ -165,7 +167,9 @@ class _GameAllClubAppState extends ConsumerState<GameAllClubApp> {
             theme.brightness,
           ),
         );
-        return child ?? const SizedBox.shrink();
+        // A coach login must mark every session that has started (Completed / Skipped) before carrying on.
+        // A person new to the application is walked through it once: the tour waits for that prompt to be answered first.
+        return CoachSessionGate(child: TourGate(child: child ?? const SizedBox.shrink()));
       },
     );
   }

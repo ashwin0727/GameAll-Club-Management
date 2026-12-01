@@ -206,6 +206,7 @@ class _CoachOnboardingScreenState extends ConsumerState<CoachOnboardingScreen> {
             phone: _f.phone.trim().isEmpty ? null : _f.phone.trim(),
             roleId: _f.roleId,
             avatarUrl: avatarUrl,
+            forCoach: true,
           );
       staffUserId = result.userId;
       final password = result.temporaryPassword;

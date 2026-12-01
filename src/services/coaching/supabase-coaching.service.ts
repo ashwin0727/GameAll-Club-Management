@@ -43,6 +43,7 @@ import type {
   RescheduleSessionInput,
   SessionDetail,
   SessionFilters,
+  PendingSession,
   ProgramStatus,
   ProgramType,
   SessionBatch,
@@ -830,6 +831,36 @@ export class SupabaseCoachingService {
       })),
       totalCount: Number(rows[0]?.total_count ?? 0),
     };
+  }
+
+  /** Marks a session that has started as Completed or Skipped (migration 0217). A skipped session gives every student on it one more session. */
+  async markSession(sessionId: string, outcome: "COMPLETED" | "SKIPPED", note?: string | null): Promise<void> {
+    const { error } = await this.supabase.rpc("mark_coaching_session" as never, { p_session_id: sessionId, p_outcome: outcome, p_note: note ?? null } as never);
+    if (error) throw mapError(error);
+  }
+
+  /** The student did not come to that session: they are marked Not Joined and given one more session (their end date moves out). */
+  async markStudentNotJoined(enrollmentId: string, sessionId: string): Promise<{ endDate: string | null }> {
+    const { data, error } = await this.supabase.rpc("mark_student_not_joined" as never, { p_enrollment_id: enrollmentId, p_session_id: sessionId } as never);
+    if (error) throw mapError(error);
+    return { endDate: ((data as unknown as { endDate?: string | null } | null)?.endDate ?? null) as string | null };
+  }
+
+  /** The signed-in coach's started sessions that are still neither Completed nor Skipped. */
+  async listCoachPendingSessions(facilityId: string): Promise<PendingSession[]> {
+    const { data, error } = await this.supabase.rpc("list_coach_pending_sessions" as never, { p_facility_id: facilityId } as never);
+    if (error) throw mapError(error);
+    return ((data ?? []) as unknown as Record<string, unknown>[]).map((r) => ({
+      id: r.id as string,
+      programId: (r.program_id as string | null) ?? null,
+      programName: (r.program_name as string | null) ?? "Coaching Session",
+      batchId: (r.batch_id as string | null) ?? null,
+      batchName: (r.batch_name as string | null) ?? null,
+      startAt: r.start_at as string,
+      endAt: r.end_at as string,
+      enrolledCount: Number(r.enrolled_count ?? 0),
+      status: r.status as SessionStatus,
+    }));
   }
 
   async deleteProgramBatch(batchId: string): Promise<void> {

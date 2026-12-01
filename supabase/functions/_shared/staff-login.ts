@@ -2,6 +2,7 @@
 //
 //   login    : <first name><DDMM of joining><MMSS of creation>@gameall.co        e.g. ravi23103045@gameall.co
 //   password : <Facility full name>@<HH:MM:SS>                                  e.g. Champz Turf@15:30:45
+//   coach password : <first name><HHMMSS>@gameall.co                             e.g. vijay194258@gameall.co
 //
 // Date and time are read in the facility's own timezone, so they match the clock the owner sees.
 
@@ -52,4 +53,10 @@ export function buildStaffLogin(firstName: string, now: Date, timeZone?: string,
 export function buildDefaultPassword(facilityName: string, now: Date, timeZone?: string): string {
   const c = clockParts(now, timeZone);
   return `${facilityName.trim()}@${c.hh}:${c.mi}:${c.ss}`;
+}
+
+/** A coach's temporary password: first name + hours, minutes, seconds (facility clock) + @gameall.co, e.g. vijay194258@gameall.co. */
+export function buildCoachPassword(firstName: string, now: Date, timeZone?: string): string {
+  const c = clockParts(now, timeZone);
+  return `${loginNamePart(firstName)}${c.hh}${c.mi}${c.ss}@${STAFF_LOGIN_DOMAIN}`;
 }

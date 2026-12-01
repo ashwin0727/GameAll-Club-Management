@@ -50,6 +50,8 @@ export function EnrollmentDetailsPage({ enrollmentId }: { enrollmentId: string }
   const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"edit" | "cancel" | "progress" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [notJoinedMessage, setNotJoinedMessage] = useState<string | null>(null);
+  const [notJoinedError, setNotJoinedError] = useState<string | null>(null);
   const router = useRouter();
 
   const load = useCallback(async () => {
@@ -70,6 +72,23 @@ export function EnrollmentDetailsPage({ enrollmentId }: { enrollmentId: string }
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** The student did not come to that session: one more session is added, so their end date moves out to the batch's next day. */
+  async function markNotJoined(sessionId: string) {
+    if (!window.confirm("Mark this student as Not Joined for that session? One more session will be added, so their end date moves out.")) return;
+    setBusy(true);
+    setNotJoinedError(null);
+    setNotJoinedMessage(null);
+    try {
+      const { endDate } = await getCoachingService().markStudentNotJoined(enrollmentId, sessionId);
+      await load();
+      setNotJoinedMessage(endDate ? `Marked Not Joined. One more session was added: the end date is now ${fmtDate(endDate)}.` : "Marked Not Joined.");
+    } catch (err) {
+      setNotJoinedError(err instanceof ServiceError ? err.message : "Could not update this student.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function setStatus(status: "ACTIVE" | "PAUSED" | "COMPLETED") {
     setBusy(true);
@@ -109,6 +128,8 @@ export function EnrollmentDetailsPage({ enrollmentId }: { enrollmentId: string }
   const canViewProgress = perms?.can("COACHING_VIEW_PROGRESS") ?? false;
   // A coach login sees the student, never the money: no fee, paid, outstanding, payments or pricing.
   const coachLogin = perms?.coachLogin ?? false;
+  // Marking a student Not Joined: the coach on that session, or anyone who may manage enrollments or edit sessions.
+  const canMarkAttendance = coachLogin || canManage || (perms?.can("COACHING_EDIT_SESSION") ?? false);
   const canRecordPayment = !coachLogin && (perms?.can("FINANCE_RECORD_PAYMENT") ?? false);
 
   return (
@@ -181,7 +202,19 @@ export function EnrollmentDetailsPage({ enrollmentId }: { enrollmentId: string }
             </>
           )}
           <Stat label="Sessions" value={e.sessionsTotal != null ? String(e.sessionsTotal) : "-"} />
+          <Stat label="End Date" value={e.endDate ? fmtDate(e.endDate) : "-"} />
         </div>
+        {(e.extraSessions ?? 0) > 0 && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {e.extraSessions} extra {e.extraSessions === 1 ? "session was" : "sessions were"} added because of missed or skipped sessions. The end date above includes them.
+          </p>
+        )}
+        {notJoinedMessage && <p className="mt-2 text-sm text-success">{notJoinedMessage}</p>}
+        {notJoinedError && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {notJoinedError}
+          </p>
+        )}
       </Card>
 
       <Tabs tabs={coachLogin ? TABS.filter((t) => t !== "Payments") : TABS} active={tab} onChange={setTab} />
@@ -218,9 +251,19 @@ export function EnrollmentDetailsPage({ enrollmentId }: { enrollmentId: string }
                       {s.programName}
                     </Link>
                   )}
-                  <span className="flex items-center gap-2 text-muted-foreground">
+                  <span className="flex flex-wrap items-center justify-end gap-2 text-muted-foreground">
                     {fmtDateTime(s.startAt)} · {s.courtName}
                     {sessionStatusBadge(s.status)}
+                    {s.attendance === "NOT_JOINED" && <Badge variant="warning">Not Joined</Badge>}
+                    {canMarkAttendance &&
+                      s.attendance !== "NOT_JOINED" &&
+                      s.status !== "CANCELLED" &&
+                      s.status !== "SKIPPED" &&
+                      new Date(s.startAt) <= new Date() && (
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void markNotJoined(s.id)}>
+                          Mark Not Joined
+                        </Button>
+                      )}
                   </span>
                 </li>
               ))}

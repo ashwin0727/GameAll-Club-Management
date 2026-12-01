@@ -450,6 +450,7 @@ export function useCoachOnboarding(facilityId: string | null, resumeCoachId: str
         phone: p.phone.trim() || null,
         roleId: p.roleId,
         avatarUrl,
+        forCoach: true,
       });
       staffUserId = result.userId;
       if (result.temporaryPassword) setCredentials({ loginEmail: result.loginEmail, password: result.temporaryPassword });

@@ -15,6 +15,7 @@ import {
   Search,
   Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { programWeeks, sessionsPerStudent } from "@/features/coaching/student-dates";
 import { Button } from "@/components/ui/button";
 import { programLifecycleAction, useProgramLifecycle, type ProgramLifecycleAction } from "@/features/coaching/components/program-lifecycle";
 import { Card } from "@/components/ui/card";
@@ -50,14 +51,8 @@ const ALL = "ALL";
 const TABS = ["All Programs", "Active", "Upcoming", "Completed"] as const;
 type ProgramTab = (typeof TABS)[number];
 
-function weeksBetween(p: ProgramRow): number | null {
-  if (!p.startDate || !p.endDate) return null;
-  const days = (new Date(p.endDate).getTime() - new Date(p.startDate).getTime()) / 86_400_000;
-  return Math.max(1, Math.round(days / 7));
-}
-
 function durationWeeks(p: ProgramRow): string {
-  const weeks = weeksBetween(p);
+  const weeks = programWeeks(p);
   return weeks != null ? `${weeks} Weeks` : "-";
 }
 
@@ -65,9 +60,8 @@ function durationWeeks(p: ProgramRow): string {
  *  back to the legacy `sessionCount` ("sessions per package") field only when that can't be
  *  computed (no weekly cadence or no start/end date set). */
 function totalSessions(p: ProgramRow): string {
-  const weeks = weeksBetween(p);
-  if (p.sessionsPerWeek && weeks != null) return String(p.sessionsPerWeek * weeks);
-  return p.sessionCount != null ? String(p.sessionCount) : "-";
+  const n = sessionsPerStudent(p);
+  return n != null ? String(n) : "-";
 }
 
 function levelBadgeVariant(level: string): "success" | "secondary" | "destructive" | "outline" {

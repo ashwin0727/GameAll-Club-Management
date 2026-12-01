@@ -125,6 +125,19 @@ export function SessionDetailsPage({ sessionId }: { sessionId: string }) {
                 Complete
               </Button>
             )}
+            {/* The owner can mark a session that has started as Skipped (it was not held: every student on it gets one more session). */}
+            {canEdit && (live || s.status === "IN_PROGRESS") && new Date(s.startAt) <= new Date() && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm("Skip this session? It was not held, so every student on it gets one more session.")) void run(() => getCoachingService().markSession(s.id, "SKIPPED"));
+                }}
+              >
+                Skip
+              </Button>
+            )}
             {canEdit && live && (
               <Button size="sm" variant="outline" onClick={() => setDialog("reschedule")}>
                 Edit

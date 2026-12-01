@@ -195,6 +195,8 @@ export interface CreateStaffInput {
   title?: string | null;
   notes?: string | null;
   avatarUrl?: string | null;
+  /** Add Coach: the temporary password is <first name><HHMMSS>@gameall.co. */
+  forCoach?: boolean;
 }
 
 export interface CreateStaffResult {

@@ -69,7 +69,7 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
   int _sessionsPerWeek = 3;
   String _durationWeeks = '12';
   DateTime? _startDate = DateTime.now(); // optional: it can be cleared, and Start fills it in
-  DateTime? _customEnd;
+  final _customWeeks = TextEditingController();
   final _maxCapacity = TextEditingController(text: '20');
   final _minCapacity = TextEditingController();
   final _sessionFormat = TextEditingController();
@@ -127,7 +127,7 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
   DateTime? _deadline;
 
   List<TextEditingController> get _controllers =>
-      [_name, _description, _highlightInput, _customMinutes, _maxCapacity, _minCapacity, _sessionFormat, _fee, _earlyBird, _taxPercent, _paymentNotes];
+      [_name, _description, _highlightInput, _customMinutes, _customWeeks, _maxCapacity, _minCapacity, _sessionFormat, _fee, _earlyBird, _taxPercent, _paymentNotes];
 
   @override
   void initState() {
@@ -183,8 +183,7 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
   String? get _sportName => _sports.where((s) => s.id == _sportId).map((s) => s.name).firstOrNull;
   List<PlayingArea> get _courts => _areas.where((a) => a.facilitySportId == _sportId).toList();
   int get _effectiveDuration => _sessionDuration == 'custom' ? (int.tryParse(_customMinutes.text.trim()) ?? 0) : int.parse(_sessionDuration);
-  int get _weeks => weeksInProgram(durationWeeks: _durationWeeks, start: _startDate, customEnd: _customEnd);
-  String get _endIso => _durationWeeks == 'custom' ? (_customEnd == null ? '' : _iso(_customEnd!)) : (_startDate == null ? '' : addWeeksIso(_startDate!, int.parse(_durationWeeks)));
+  int get _weeks => weeksInProgram(durationWeeks: _durationWeeks, customWeeks: _customWeeks.text);
   num get _price => num.tryParse(_fee.text.trim()) ?? 0;
   num get _discount => num.tryParse(_earlyBird.text.trim()) ?? 0;
   ProgramFee get _feeCalc => computeProgramFee(
@@ -204,7 +203,7 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
     return _effectiveDuration > 0 &&
         max > 0 &&
         (min == null || min <= max) &&
-        (_startDate == null || _customEnd == null || _durationWeeks != 'custom' || !_customEnd!.isBefore(_startDate!));
+        (_durationWeeks != 'custom' || _weeks >= 1);
   }
 
   bool get _step3Valid => [for (var i = 0; i < _entries.length; i++) _entryComplete(_entries[i]) && _entryError(i) == null].every((ok) => ok);
@@ -297,7 +296,7 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
             minCapacity: _minCapacity.text.trim().isEmpty ? null : int.parse(_minCapacity.text.trim()),
             sessionsPerWeek: _sessionsPerWeek,
             startDate: _startDate == null ? null : _iso(_startDate!),
-            endDate: _endIso.isEmpty ? null : _endIso,
+            endDate: null,
             programType: _programType,
             programStructure: _highlights,
             sessionFormat: _sessionFormat.text.trim().isEmpty ? null : _sessionFormat.text.trim(),
@@ -586,11 +585,17 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: _durationWeeks == 'custom'
-              ? _dateField('End Date (optional)', _customEnd, () async {
-                  final d = await _pickDate(_customEnd, first: _startDate);
-                  if (d != null) setState(() => _customEnd = d);
-                })
-              : _dateField('End Date (computed)', DateTime.tryParse(_endIso), () {}, enabled: false),
+              ? TextField(
+                  controller: _customWeeks,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(labelText: 'Number of Weeks'),
+                )
+              : InputDecorator(
+                  decoration: const InputDecoration(labelText: 'Sessions per Student', helperText: 'Each student gets their own end date.'),
+                  child: Text('${_sessionsPerWeek * _weeks}'),
+                ),
         ),
       ]),
       _gap(),
@@ -856,7 +861,6 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
         _row(t, 'Sessions per Week', '$_sessionsPerWeek'),
         _row(t, 'Program Duration', _weeks > 0 ? '$_weeks Weeks' : '-'),
         _row(t, 'Start Date', _date(_startDate)),
-        _row(t, 'End Date', _date(DateTime.tryParse(_endIso))),
         _row(t, 'Max Capacity', '${_maxCapacity.text} Students'),
         if (_minCapacity.text.trim().isNotEmpty) _row(t, 'Minimum Students', '${_minCapacity.text} Students'),
         if (_sessionFormat.text.trim().isNotEmpty) _row(t, 'Session Format', _sessionFormat.text.trim()),

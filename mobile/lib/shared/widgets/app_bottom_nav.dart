@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../features/authentication/session_controller.dart';
+import '../../features/tour/tour_targets.dart';
 
 /// The primary destinations — Today, Calendar, Coaching and Memberships — and everything else behind
 /// [AppTab.more]. [AppTab.money] is no longer on the bar (Finance is a shortcut on Today), but the
@@ -145,7 +146,7 @@ class _AppBottomNavState extends ConsumerState<AppBottomNav>
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
             AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
-        child: Container(
+        child: TourTarget(id: 'nav.bottom', child: Container(
           height: 68,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           decoration: BoxDecoration(
@@ -216,7 +217,7 @@ class _AppBottomNavState extends ConsumerState<AppBottomNav>
                   : _PlusButton(spin: _menu, onTap: _toggleMenu),
             ],
           ),
-        ),
+        )),
       ),
     );
   }

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { NAV_ITEMS } from "@/lib/constants";
 import { usePermissionContext } from "@/features/auth/context/permission-provider";
 import { COACH_LOGIN_HOME } from "@/features/access/coach-login";
+import { CoachSessionPrompt } from "@/features/coaching/components/coach-session-prompt";
 
 /**
  * Keeps the page itself out of reach, not just its menu entry: typing a URL, following an old link or a shortcut
@@ -31,7 +32,14 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
     if (redirectHome) router.replace(redirectHome);
   }, [redirectHome, router]);
 
-  if (allowed) return <>{children}</>;
+  if (allowed)
+    return (
+      <>
+        {children}
+        {/* A coach login must mark each session that has started Completed or Skipped. */}
+        <CoachSessionPrompt />
+      </>
+    );
   if (redirectHome) return null;
 
   return (

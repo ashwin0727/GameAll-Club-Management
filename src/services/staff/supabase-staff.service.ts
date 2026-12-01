@@ -113,6 +113,7 @@ export class SupabaseStaffService {
         title: input.title ?? undefined,
         notes: input.notes ?? undefined,
         avatarUrl: input.avatarUrl ?? undefined,
+        forCoach: input.forCoach ?? undefined,
       },
     });
     if (error) {

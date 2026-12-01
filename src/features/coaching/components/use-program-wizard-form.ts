@@ -170,7 +170,7 @@ export function useProgramWizardForm(facilityId: string | null) {
   const [sessionsPerWeek, setSessionsPerWeek] = useState(3);
   const [durationWeeks, setDurationWeeks] = useState("12");
   const [startDate, setStartDate] = useState(todayIso());
-  const [customEndDate, setCustomEndDate] = useState("");
+  const [customWeeks, setCustomWeeks] = useState("");
   const [maxCapacity, setMaxCapacity] = useState("20");
   const [minCapacity, setMinCapacity] = useState("");
   const [sessionFormat, setSessionFormat] = useState("");
@@ -201,9 +201,8 @@ export function useProgramWizardForm(facilityId: string | null) {
   const [enrollmentDeadlineEnabled, setEnrollmentDeadlineEnabled] = useState(false);
   const [enrollmentDeadline, setEnrollmentDeadline] = useState("");
 
-  // Start and End dates are optional: whatever is shown here is worked out from the start date and the
-  // duration, the owner can change the start date, and either can be left blank (Start fills them in).
-  const endDate = durationWeeks === "custom" ? customEndDate : startDate ? addWeeksIso(startDate, Number(durationWeeks)) : "";
+  // The start date is optional (Start fills it in). A program has no end date: each STUDENT gets their own when they join.
+  const endDate = "";
 
   function toggleHighlight(list: string[], setList: (v: string[]) => void, value: string) {
     setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
@@ -245,12 +244,7 @@ export function useProgramWizardForm(facilityId: string | null) {
 
   // How many weeks the program actually runs — from the chosen preset, or from the custom
   // start/end dates when "Custom" duration is picked (0 until both dates make sense).
-  const weeksInProgram =
-    durationWeeks === "custom"
-      ? startDate && customEndDate && customEndDate >= startDate
-        ? Math.max(1, Math.round((new Date(customEndDate).getTime() - new Date(startDate).getTime()) / (7 * 86_400_000)))
-        : 0
-      : Number(durationWeeks) || 0;
+  const weeksInProgram = durationWeeks === "custom" ? Math.max(0, Math.floor(Number(customWeeks) || 0)) : Number(durationWeeks) || 0;
   const totalSessionsInProgram = sessionsPerWeek * weeksInProgram;
   // A "Per Session Fee" is charged per session actually held over the program's run, so a
   // student's real total is that rate times every session — not the raw number typed in.
@@ -263,7 +257,7 @@ export function useProgramWizardForm(facilityId: string | null) {
     effectiveSessionDuration > 0 &&
     Number(maxCapacity) > 0 &&
     (!minCapacity.trim() || Number(minCapacity) <= Number(maxCapacity)) &&
-    (!startDate || !customEndDate || durationWeeks !== "custom" || customEndDate >= startDate);
+    (durationWeeks !== "custom" || weeksInProgram >= 1);
   // Every batch is filled in, and no two share a day at the same time (see batchDraftError).
   const step3Valid = batches.length >= 1 && batches.every((b, i) => isBatchComplete(b) && batchDraftError(batches, i, sessionsPerWeek) === null);
   const draftBatches: DraftProgramBatch[] = batches.filter(isBatchComplete).map((b) => ({
@@ -395,8 +389,8 @@ export function useProgramWizardForm(facilityId: string | null) {
     setDurationWeeks,
     startDate,
     setStartDate,
-    customEndDate,
-    setCustomEndDate,
+    customWeeks,
+    setCustomWeeks,
     endDate,
     maxCapacity,
     setMaxCapacity,

@@ -59,7 +59,6 @@ export function ProgramPreviewPanel({ form, sportName }: { form: ProgramWizardFo
             <Row icon={BarChart3} label="Session Duration" value={`${form.effectiveSessionDuration} min`} />
             <Row icon={Calendar} label="Sessions per Week" value={String(form.sessionsPerWeek)} />
             <Row icon={Calendar} label="Start Date" value={fmt(form.startDate)} />
-            <Row icon={Calendar} label="End Date" value={fmt(form.endDate)} />
             <Row icon={Users} label="Max Capacity" value={`${form.maxCapacity} Students`} />
             {form.minCapacity.trim() && <Row icon={Users} label="Minimum Students" value={`${form.minCapacity} Students`} />}
           </dl>

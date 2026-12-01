@@ -29,6 +29,7 @@ StatusTone sessionTone(SessionStatus s) => switch (s) {
       SessionStatus.inProgress => StatusTone.warning,
       SessionStatus.completed => StatusTone.info,
       SessionStatus.cancelled => StatusTone.danger,
+      SessionStatus.skipped => StatusTone.neutral,
     };
 
 StatusTone coachTone(CoachStatus s) => switch (s) {

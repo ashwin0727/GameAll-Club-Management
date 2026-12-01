@@ -158,14 +158,11 @@ class _CoachingProgramFormScreenState extends ConsumerState<CoachingProgramFormS
         setState(() => _error = 'Enter the fee per month.');
         return;
       }
-      if (_startDate == null || _endDate == null) {
-        setState(() => _error = 'A monthly program needs a start and end date.');
+      // A program has no end date: each student's monthly charges run to their own end date, which comes from the sessions per student.
+      if (_startDate == null || (int.tryParse(_sessionCount.text.trim()) ?? 0) <= 0) {
+        setState(() => _error = 'A monthly program needs a start date and the sessions each student gets.');
         return;
       }
-    }
-    if (_startDate != null && _endDate != null && _endDate!.isBefore(_startDate!)) {
-      setState(() => _error = 'The end date cannot be before the start date.');
-      return;
     }
     // Sessions Per Week has to match every active batch's Coaching Days Per Week (3 sessions a week = batches on exactly 3 days).
     if (_isEdit) {
@@ -328,26 +325,14 @@ class _CoachingProgramFormScreenState extends ConsumerState<CoachingProgramFormS
               children: [
                 Expanded(child: _num(_sessionsPerWeek, 'Sessions / week')),
                 const SizedBox(width: AppSpacing.sm),
-                Expanded(child: _num(_sessionCount, 'Sessions in package')),
+                Expanded(child: _num(_sessionCount, 'Sessions per student')),
               ],
             ),
             const SizedBox(height: AppSpacing.md),
             Text('Schedule', style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: AppSpacing.xs),
-            Row(
-              children: [
-                Expanded(child: _dateField('Start date', _startDate, (d) => setState(() => _startDate = d))),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: _dateField(
-                    monthly ? 'End date (required)' : 'End date',
-                    _endDate,
-                    (d) => setState(() => _endDate = d),
-                    first: _startDate,
-                  ),
-                ),
-              ],
-            ),
+            // A program has no end date: each student gets their own when they join.
+            _dateField('Start date', _startDate, (d) => setState(() => _startDate = d)),
             if (!_isEdit) ..._batchSection(),
             const SizedBox(height: AppSpacing.md),
             Text('Pricing', style: Theme.of(context).textTheme.titleSmall),

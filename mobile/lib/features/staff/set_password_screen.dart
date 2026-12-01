@@ -63,9 +63,12 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
       final client = ref.read(supabaseClientProvider);
       await client.auth.updateUser(UserAttributes(password: pw));
       await ref.read(staffRepositoryProvider).markPasswordResetComplete();
-      await ref.read(sessionControllerProvider.notifier).refresh();
-      // The router's redirect takes over once the session no longer flags
-      // must_reset_password.
+      // Back to the login page to sign in with the new password (the reset session ends here).
+      await ref.read(sessionControllerProvider.notifier).signOut();
+      if (mounted) {
+        context.go(AppRoutes.signIn);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password updated. Sign in with your new password.')));
+      }
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {

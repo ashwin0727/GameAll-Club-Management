@@ -24,12 +24,11 @@ void main() {
       expect(addWeeksIso(DateTime(2026, 10, 16), 12), '2027-01-08');
       expect(addWeeksIso(DateTime(2026, 12, 25), 1), '2027-01-01');
     });
-    test('weeksInProgram: a preset, or the custom span rounded, at least one week', () {
-      expect(weeksInProgram(durationWeeks: '12', start: null, customEnd: null), 12);
-      expect(weeksInProgram(durationWeeks: 'custom', start: DateTime(2026, 10, 1), customEnd: DateTime(2026, 10, 29)), 4);
-      expect(weeksInProgram(durationWeeks: 'custom', start: DateTime(2026, 10, 1), customEnd: DateTime(2026, 10, 3)), 1);
-      expect(weeksInProgram(durationWeeks: 'custom', start: DateTime(2026, 10, 10), customEnd: DateTime(2026, 10, 1)), 0);
-      expect(weeksInProgram(durationWeeks: 'custom', start: null, customEnd: null), 0);
+    test('weeksInProgram: a preset, or the custom number of weeks typed (none until it is at least one)', () {
+      expect(weeksInProgram(durationWeeks: '12'), 12);
+      expect(weeksInProgram(durationWeeks: 'custom', customWeeks: '4'), 4);
+      expect(weeksInProgram(durationWeeks: 'custom', customWeeks: '0'), 0);
+      expect(weeksInProgram(durationWeeks: 'custom', customWeeks: ''), 0);
     });
   });
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_spacing.dart';
+import '../tour/tour_targets.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/staff.dart';
@@ -82,7 +83,9 @@ class SegmentedTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
-    return SingleChildScrollView(
+    return TourTarget(
+      id: 'page.tabs',
+      child: SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
@@ -108,7 +111,7 @@ class SegmentedTabs extends StatelessWidget {
             ),
         ],
       ),
-    );
+    ));
   }
 }
 
