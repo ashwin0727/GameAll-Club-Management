@@ -192,7 +192,7 @@ class ReportBarList extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: InkWell(
               onTap: item.onTap,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -215,7 +215,7 @@ class ReportBarList extends StatelessWidget {
                   ),
                   const SizedBox(height: 5),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(10),
                     child: LinearProgressIndicator(
                       value: (item.value / peak).clamp(0, 1).toDouble(),
                       minHeight: 8,

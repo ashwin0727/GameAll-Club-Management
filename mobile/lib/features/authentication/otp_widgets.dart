@@ -111,7 +111,7 @@ class _Box extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: border, width: active || error ? 1.8 : 1.2),
         boxShadow: [BoxShadow(color: introPurple.withValues(alpha: active ? 0.14 : 0.06), blurRadius: active ? 10 : 6, offset: const Offset(0, 2))],
       ),

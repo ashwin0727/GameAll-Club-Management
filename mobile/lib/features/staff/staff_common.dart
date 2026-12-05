@@ -83,35 +83,49 @@ class SegmentedTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
+    final outline = Theme.of(context).colorScheme.outline;
+    Widget tab(int i, {required bool equal}) {
+      final label = Text(
+        tabs[i],
+        maxLines: equal ? 2 : 1,
+        textAlign: TextAlign.center,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
+          color: i == index ? null : outline,
+        ),
+      );
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(i),
+        child: Container(
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: equal ? 4 : 12, vertical: 8),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: i == index ? primary : Colors.transparent, width: 2)),
+          ),
+          child: label,
+        ),
+      );
+    }
+
+    // Up to five tabs share the width equally, so there is no empty gap on the right; a longer list scrolls.
+    final equal = tabs.length <= 5;
     return TourTarget(
       id: 'page.tabs',
-      child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (var i = 0; i < tabs.length; i++)
-            GestureDetector(
-              onTap: () => onChanged(i),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: i == index ? primary : Colors.transparent, width: 2),
-                  ),
-                ),
-                child: Text(
-                  tabs[i],
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
-                    color: i == index ? null : Theme.of(context).colorScheme.outline,
-                  ),
-                ),
+      child: equal
+          ? IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [for (var i = 0; i < tabs.length; i++) Expanded(child: tab(i, equal: true))],
               ),
+            )
+          : SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [for (var i = 0; i < tabs.length; i++) tab(i, equal: false)]),
             ),
-        ],
-      ),
-    ));
+    );
   }
 }
 

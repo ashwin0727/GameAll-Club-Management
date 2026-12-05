@@ -113,7 +113,7 @@ class _SortTabs extends StatelessWidget {
     }) => Pressable(
       key: key,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(4),
       child: Container(
         margin: const EdgeInsets.only(left: 22),
         padding: const EdgeInsets.only(top: 8, bottom: 8),
@@ -293,14 +293,14 @@ class VenueCard extends StatelessWidget {
         child: Pressable(
           onTap: onTap,
           scale: 0.985,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AspectRatio(
                 aspectRatio: 1.5,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(4),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -333,7 +333,7 @@ class VenueCard extends StatelessWidget {
                               vertical: 7,
                             ),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(4),
                               color: Colors.black.withValues(alpha: 0.55),
                             ),
                             child: Row(
@@ -418,7 +418,7 @@ class _Chip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: p.isDark ? p.elevated.withValues(alpha: 0.9) : p.elevated,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: HoverText(
         label,

@@ -109,7 +109,7 @@ class AuthLayout extends StatelessWidget {
 ThemeData authFieldsTheme(BuildContext context) {
   final base = Theme.of(context);
   final outline = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: BorderRadius.circular(10),
     borderSide: const BorderSide(color: Color(0xFFE5E1EF)),
   );
   return base.copyWith(
@@ -157,7 +157,7 @@ class AuthGradientButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final disabled = isLoading || onPressed == null;
-    final corner = radius ?? AppRadius.pill;
+    final corner = radius ?? AppRadius.sm;
     return Opacity(
       opacity: disabled ? 0.6 : 1,
       child: DecoratedBox(
@@ -278,7 +278,7 @@ class AuthOutlineButton extends StatelessWidget {
     final tokens = context.tokens;
     return Material(
       color: tokens.surface1,
-      shape: StadiumBorder(side: BorderSide(color: tokens.borderColor)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10)), side: BorderSide(color: tokens.borderColor)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
@@ -414,7 +414,7 @@ class PasswordStrengthMeter extends StatelessWidget {
               height: 4,
               decoration: BoxDecoration(
                 color: i < active ? color : tokens.surface2,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
+                borderRadius: BorderRadius.circular(10),
               ),
             ),
           ),

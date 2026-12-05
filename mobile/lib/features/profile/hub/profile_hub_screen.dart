@@ -335,9 +335,9 @@ class _HeroState extends ConsumerState<_Hero> {
               right: AppSpacing.md,
               child: Material(
                 color: Colors.white.withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(AppRadius.pill),
+                borderRadius: BorderRadius.circular(10),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  borderRadius: BorderRadius.circular(10),
                   onTap: () => _edit(mobile),
                   child: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),

@@ -327,7 +327,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                     horizontal: AppSpacing.md, vertical: 7),
                 decoration: BoxDecoration(
                   color: tokens.surface1,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: tokens.borderColor),
                 ),
                 child: Row(

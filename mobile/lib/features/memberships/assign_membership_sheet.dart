@@ -194,7 +194,7 @@ class _AssignMembershipSheetState extends ConsumerState<AssignMembershipSheet> {
                 (plan) => Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () => setState(() => _planId = plan.id),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
@@ -203,7 +203,7 @@ class _AssignMembershipSheetState extends ConsumerState<AssignMembershipSheet> {
                           color: _planId == plan.id ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor,
                           width: _planId == plan.id ? 2 : 1,
                         ),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
                         children: [
@@ -226,7 +226,7 @@ class _AssignMembershipSheetState extends ConsumerState<AssignMembershipSheet> {
                   padding: const EdgeInsets.all(AppSpacing.sm),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text('Ends ${Formatters.dateShort(_endDate!)} · ${Formatters.currencyInr(_selectedPlan!.priceInr)}'),
                 ),

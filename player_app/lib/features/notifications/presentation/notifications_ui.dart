@@ -36,7 +36,7 @@ class NotificationTile extends StatelessWidget {
     return Pressable(
       key: ValueKey('notif-item-${n.id}'),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(4),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         child: Row(
@@ -164,7 +164,7 @@ class _NotificationsPopup extends ConsumerWidget {
         constraints: BoxConstraints(maxHeight: maxHeight),
         decoration: BoxDecoration(
           color: p.isDark ? const Color(0xFF10213B) : p.surface,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(4),
           border: Border.all(color: p.border),
           boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 10))],
         ),

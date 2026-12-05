@@ -407,7 +407,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
             for (final day in const [1, 2, 3, 4, 5, 6, 0])
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: days.contains(day) ? tokens.primary : tokens.surface2, borderRadius: BorderRadius.circular(6)),
+                decoration: BoxDecoration(color: days.contains(day) ? tokens.primary : tokens.surface2, borderRadius: BorderRadius.circular(10)),
                 child: Text(
                   planDayAbbr[day],
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: days.contains(day) ? tokens.onPrimary : tokens.textSecondary),

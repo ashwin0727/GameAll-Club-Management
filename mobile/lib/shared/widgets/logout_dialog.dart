@@ -71,7 +71,7 @@ class _LogoutDialog extends StatelessWidget {
                               backgroundColor: Colors.white,
                               foregroundColor: _ink,
                               side: const BorderSide(color: _line),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w700),
                             ),
                             child: const Text('Cancel'),
@@ -83,7 +83,7 @@ class _LogoutDialog extends StatelessWidget {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_purpleTop, _purple]),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(10),
                             boxShadow: [BoxShadow(color: _purple.withValues(alpha: 0.28), blurRadius: 12, offset: const Offset(0, 5))],
                           ),
                           child: SizedBox(
@@ -94,7 +94,7 @@ class _LogoutDialog extends StatelessWidget {
                               style: TextButton.styleFrom(
                                 foregroundColor: Colors.white,
                                 overlayColor: _purpleDeep,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w700),
                               ),
                               icon: const Icon(Icons.logout_rounded, size: 20),

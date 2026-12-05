@@ -51,15 +51,15 @@ void main() {
       expect(style.backgroundColor?.resolve({}), tokens.primary);
     });
 
-    test('cards use the lg radius; buttons are pills, per the button design', () {
+    test('cards use the lg radius; buttons are rounded (10 px), not pills', () {
       final cardShape = theme.cardTheme.shape as RoundedRectangleBorder;
       expect((cardShape.borderRadius as BorderRadius).topLeft.x, AppRadius.lg);
 
       // Elevated, outlined and text buttons are all fully rounded so the
       // three emphasis levels read as one family.
-      expect(theme.elevatedButtonTheme.style!.shape!.resolve({}), isA<StadiumBorder>());
-      expect(theme.outlinedButtonTheme.style!.shape!.resolve({}), isA<StadiumBorder>());
-      expect(theme.textButtonTheme.style!.shape!.resolve({}), isA<StadiumBorder>());
+      expect(((theme.elevatedButtonTheme.style!.shape!.resolve({}) as RoundedRectangleBorder).borderRadius as BorderRadius).topLeft.x, 10);
+      expect(((theme.outlinedButtonTheme.style!.shape!.resolve({}) as RoundedRectangleBorder).borderRadius as BorderRadius).topLeft.x, 10);
+      expect(((theme.textButtonTheme.style!.shape!.resolve({}) as RoundedRectangleBorder).borderRadius as BorderRadius).topLeft.x, 10);
     });
 
     test('bottom sheets use the 24px+ top radius the spec requires', () {

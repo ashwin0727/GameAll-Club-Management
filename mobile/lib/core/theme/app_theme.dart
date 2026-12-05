@@ -87,7 +87,7 @@ class AppTheme {
           minimumSize: const Size.fromHeight(AppSpacing.huge),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
           // Pill, per the button design.
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
           textStyle: buttonText,
           elevation: 0,
         ),
@@ -105,13 +105,13 @@ class AppTheme {
           side: BorderSide(color: tokens.borderColor),
           foregroundColor: tokens.textPrimary,
           backgroundColor: tokens.surface2,
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
           textStyle: buttonText,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
           minimumSize: const Size(0, AppSpacing.huge),
           foregroundColor: tokens.primary,
           textStyle: buttonText,
@@ -189,7 +189,7 @@ class AppTheme {
         secondaryLabelStyle: TextStyle(color: tokens.onPrimary, fontWeight: FontWeight.w500),
         side: BorderSide(color: tokens.borderColor),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           side: BorderSide(color: tokens.borderColor),
         ),
       ),

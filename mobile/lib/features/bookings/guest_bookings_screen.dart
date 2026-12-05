@@ -2,6 +2,7 @@ import 'cancel_quote_dialog.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/access/access.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -438,7 +439,8 @@ class _GuestBookingsScreenState extends ConsumerState<GuestBookingsScreen> {
           ),
         ],
       ),
-      floatingActionButton: _loading || _loadError != null
+      // Creating a booking is an Edit action: a View-only role gets the list without the "+".
+      floatingActionButton: _loading || _loadError != null || !ref.watch(sessionControllerProvider).canEditPage(accessPageGuestBookings)
           ? null
           : _NewBookingFab(
               onTap: () async {
@@ -1672,7 +1674,7 @@ class _NewBookingFab extends StatelessWidget {
     final tokens = context.tokens;
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+        borderRadius: BorderRadius.circular(10),
         color: tokens.accentSolid(tokens.primary),
         boxShadow: [
           BoxShadow(
@@ -1686,7 +1688,7 @@ class _NewBookingFab extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(10),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(

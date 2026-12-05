@@ -129,7 +129,7 @@ class _CoachSessionGateState extends ConsumerState<CoachSessionGate> with Widget
                                   margin: const EdgeInsets.only(bottom: AppSpacing.sm),
                                   decoration: BoxDecoration(
                                     border: Border.all(color: Theme.of(context).dividerColor),
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,

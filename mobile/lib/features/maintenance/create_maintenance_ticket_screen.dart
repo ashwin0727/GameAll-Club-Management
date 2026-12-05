@@ -461,7 +461,7 @@ class _CreateMaintenanceTicketScreenState extends ConsumerState<CreateMaintenanc
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 8),
         decoration: BoxDecoration(
           color: selected ? tokens.accentSolid(color) : tokens.surface2,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: selected ? tokens.accentSolid(color) : tokens.borderColor,
             width: selected ? 1.5 : 1,
@@ -528,7 +528,7 @@ class _Section extends StatelessWidget {
                     gradient: LinearGradient(
                       colors: [accent, accent.withValues(alpha: 0.6)],
                     ),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text('$n',
                       style: TextStyle(

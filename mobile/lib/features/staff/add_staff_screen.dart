@@ -12,6 +12,7 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../authentication/session_controller.dart';
+import 'access_summary.dart';
 import 'staff_common.dart';
 import 'staff_credentials_card.dart';
 import '../../shared/widgets/app_dropdown.dart';
@@ -202,6 +203,10 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
                             const SizedBox(height: AppSpacing.xs),
                             Text(selectedRole!.description!, style: AppTypography.caption(context)),
                           ],
+                          if (_roleId != null) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            _RoleAccessPreview(key: ValueKey(_roleId), roleId: _roleId!),
+                          ],
                           const SizedBox(height: AppSpacing.sm),
                           CheckboxListTile(
                             contentPadding: EdgeInsets.zero,
@@ -320,6 +325,36 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// What the chosen role lets a new staff member open, so the owner sees the result before inviting them.
+class _RoleAccessPreview extends ConsumerStatefulWidget {
+  const _RoleAccessPreview({super.key, required this.roleId});
+
+  final String roleId;
+
+  @override
+  ConsumerState<_RoleAccessPreview> createState() => _RoleAccessPreviewState();
+}
+
+class _RoleAccessPreviewState extends ConsumerState<_RoleAccessPreview> {
+  late final Future<RoleDetail> _role = ref.read(staffRepositoryProvider).getRole(widget.roleId);
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<RoleDetail>(
+      future: _role,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const SkeletonCard(child: AppSkeleton(width: 160, height: 13));
+        }
+        if (snap.hasError || !snap.hasData) {
+          return Text('Could not load what this role can open.', style: AppTypography.caption(context));
+        }
+        return AccessSummary(held: snap.data!.permissionKeys.toSet());
+      },
     );
   }
 }

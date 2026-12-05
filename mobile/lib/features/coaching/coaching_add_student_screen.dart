@@ -497,7 +497,7 @@ class _CoachingAddStudentScreenState extends ConsumerState<CoachingAddStudentScr
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         onTap: (full && !selected) || _saving
             ? null
             : () {
@@ -509,7 +509,7 @@ class _CoachingAddStudentScreenState extends ConsumerState<CoachingAddStudentScr
           child: Container(
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(color: selected ? t.primary : t.borderColor, width: selected ? 1.5 : 1),
             ),
             child: Row(

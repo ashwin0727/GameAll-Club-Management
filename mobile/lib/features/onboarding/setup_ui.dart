@@ -235,7 +235,7 @@ class SetupHeader extends StatelessWidget {
           const Spacer(),
           InkWell(
             key: const ValueKey('setup-help'),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
             onTap: () => launchUrl(
               Uri(
                 scheme: 'mailto',
@@ -338,7 +338,7 @@ class SetupCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: SetupColors.background,
         border: Border.all(color: SetupColors.border),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: child,
     );
@@ -743,7 +743,7 @@ Future<({T value, String label})?> _showOptionMenu<T>(
     surfaceTintColor: Colors.transparent,
     elevation: 6,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
       side: const BorderSide(color: SetupColors.border),
     ),
     items: [
@@ -757,7 +757,7 @@ Future<({T value, String label})?> _showOptionMenu<T>(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: o.value == selected ? SetupColors.activeBg : null,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
               children: [
@@ -1040,7 +1040,7 @@ class SetupSegmented<T> extends StatelessWidget {
                           color: value == o.value
                               ? SetupColors.activeBg
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(10),
                           border: value == o.value
                               ? Border.all(color: SetupColors.primary)
                               : null,
@@ -1115,7 +1115,7 @@ class SetupCheckRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(10),
       onTap: () => onChanged(!value),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1130,7 +1130,7 @@ class SetupCheckRow extends StatelessWidget {
                 activeColor: SetupColors.primary,
                 side: const BorderSide(color: SetupColors.border, width: 1.6),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
@@ -1264,7 +1264,7 @@ class SetupButton extends StatelessWidget {
     // Scales down on a very narrow phone instead of overflowing.
     final child = FittedBox(fit: BoxFit.scaleDown, child: content);
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
     );
     return SizedBox(
       height: 48,
@@ -1457,7 +1457,7 @@ class _SkeletonCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         border: Border.all(color: SetupColors.border),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

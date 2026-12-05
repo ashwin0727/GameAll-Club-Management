@@ -192,7 +192,7 @@ class ComingSoonPage extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(4),
                   color: AppColors.violet.withValues(alpha: 0.16),
                 ),
                 child: Text(

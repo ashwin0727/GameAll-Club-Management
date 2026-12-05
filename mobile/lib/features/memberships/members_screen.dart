@@ -273,14 +273,14 @@ class _MembersScreenState extends ConsumerState<MembersScreen>
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: tokens.surface0,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: tokens.borderColor),
               ),
               child: TabBar(
                 controller: _tabs,
                 indicator: BoxDecoration(
                   color: tokens.surface3,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: tokens.borderColor),
                 ),
                 indicatorSize: TabBarIndicatorSize.tab,

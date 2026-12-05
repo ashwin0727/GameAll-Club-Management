@@ -112,7 +112,7 @@ class _VenueGalleryState extends ConsumerState<VenueGallery> {
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.violet.withValues(alpha: 0.92),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(4),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
@@ -146,12 +146,12 @@ class _VenueGalleryState extends ConsumerState<VenueGallery> {
                   onTap: () => ref
                       .read(savedVenuesProvider.notifier)
                       .toggle(widget.venueId),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(4),
                   child: Container(
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(4),
                       color: Colors.black.withValues(alpha: 0.5),
                     ),
                     child: Icon(
@@ -208,7 +208,7 @@ class _VenueGalleryState extends ConsumerState<VenueGallery> {
                             ),
                             decoration: BoxDecoration(
                               color: Colors.black.withValues(alpha: 0.55),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               '${_page + 1} / ${photos.length}',
@@ -264,10 +264,10 @@ class _VenueGalleryState extends ConsumerState<VenueGallery> {
                 Pressable(
                   key: ValueKey('gallery-thumb-$i'),
                   onTap: () => _go(i),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(4),
                   child: Container(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(4),
                       border: Border.all(
                         color: i == _page ? AppColors.cyan : p.border,
                         width: i == _page ? 2 : 1,
@@ -298,7 +298,7 @@ class _Arrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
-    borderRadius: BorderRadius.circular(20),
+    borderRadius: BorderRadius.circular(4),
     child: Container(
       width: 38,
       height: 38,

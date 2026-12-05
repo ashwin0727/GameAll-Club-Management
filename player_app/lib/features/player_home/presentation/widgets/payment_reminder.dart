@@ -24,11 +24,11 @@ class ReminderBanner extends StatelessWidget {
       child: Pressable(
         key: const ValueKey('payment-prompts'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(4),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(color: tint.withValues(alpha: 0.55)),
             color: Color.alphaBlend(
               tint.withValues(alpha: p.isDark ? 0.12 : 0.08),
@@ -99,7 +99,7 @@ class _PaymentReminderDialogState extends State<PaymentReminderDialog> {
       backgroundColor: p.surface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(4),
         side: BorderSide(color: tint.withValues(alpha: 0.6)),
       ),
       child: ConstrainedBox(
@@ -163,12 +163,12 @@ class _PaymentReminderDialogState extends State<PaymentReminderDialog> {
                             'reminder-pay-${pay.kind.name}-${pay.id}',
                           ),
                           onTap: () => Navigator.of(context).pop(pay),
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(4),
                           child: Container(
                             height: 48,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(24),
+                              borderRadius: BorderRadius.circular(4),
                               gradient: LinearGradient(
                                 colors: pay.urgent
                                     ? const [

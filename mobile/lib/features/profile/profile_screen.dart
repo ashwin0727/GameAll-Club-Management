@@ -940,7 +940,7 @@ class _SignOutButton extends StatelessWidget {
     final t = context.tokens;
     return Material(
       color: t.destructive.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(AppRadius.pill),
+      borderRadius: BorderRadius.circular(10),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -948,7 +948,7 @@ class _SignOutButton extends StatelessWidget {
           height: 52,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: t.destructive.withValues(alpha: 0.5)),
           ),
           child: Row(
@@ -1014,7 +1014,7 @@ class _Section extends ConsumerWidget {
         children: [
           if (collapsible)
             InkWell(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               onTap: () => sections.onToggle(label),
               child: Semantics(
                 button: true,

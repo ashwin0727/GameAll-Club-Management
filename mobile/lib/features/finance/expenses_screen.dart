@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/access/access.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -206,11 +207,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       appBar: AppBar(
         title: const Text('Expenses', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
-          IconButton(
-            icon: Icon(Icons.add_circle_outline_rounded, color: tokens.primary),
-            tooltip: 'Add expense',
-            onPressed: _isReady ? _addExpense : null,
-          ),
+          // Adding an expense is an Edit action.
+          if (ref.watch(sessionControllerProvider).canEditPage(accessPageFinanceExpenses))
+            IconButton(
+              icon: Icon(Icons.add_circle_outline_rounded, color: tokens.primary),
+              tooltip: 'Add expense',
+              onPressed: _isReady ? _addExpense : null,
+            ),
         ],
       ),
       body: SafeArea(
@@ -392,7 +395,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                           ? const StatusBadge(label: 'Void', tone: StatusTone.neutral)
                           : StatusBadge(label: expense.paymentStatus.label, tone: tone),
                       const Spacer(),
-                      if (!expense.isVoid && expense.paymentStatus != ExpensePaymentStatus.paid)
+                      if (!expense.isVoid &&
+                          expense.paymentStatus != ExpensePaymentStatus.paid &&
+                          ref.watch(sessionControllerProvider).canEditPage(accessPageFinanceExpenses))
                         _MarkPaidButton(onPressed: () => _markPaid(expense)),
                     ],
                   ),
@@ -417,7 +422,7 @@ class _MarkPaidButton extends StatelessWidget {
     final tokens = context.tokens;
     return Material(
       color: tokens.primary,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
+      borderRadius: BorderRadius.circular(10),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
@@ -544,7 +549,7 @@ class _SummaryGrid extends StatelessWidget {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: tokens.accentFill(t.accent),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(t.icon, size: 14, color: t.accent),
                         ),

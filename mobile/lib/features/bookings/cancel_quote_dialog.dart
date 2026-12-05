@@ -155,7 +155,7 @@ class _CancelQuoteDialogState extends ConsumerState<_CancelQuoteDialog> {
                   key: const ValueKey('cancel-quote-message'),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                     color: (q.refundMinor > 0 || q.paidMinor == 0 ? theme.colorScheme.primary : theme.colorScheme.error).withValues(alpha: 0.10),
                   ),
                   child: Text(q.message),

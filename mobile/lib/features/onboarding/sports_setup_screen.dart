@@ -334,7 +334,7 @@ class _SportChip extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: selected ? tokens.primary.withValues(alpha: 0.14) : tokens.surface2,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: selected ? tokens.primary : tokens.borderColor,
             width: selected ? 1.5 : 1,

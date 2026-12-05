@@ -279,7 +279,7 @@ class _ProfitLossScreenState extends ConsumerState<ProfitLossScreen> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: tokens.accentFill(t.accent),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(t.icon, size: 14, color: t.accent),
                         ),
@@ -418,12 +418,12 @@ class _TrendBars extends StatelessWidget {
           Container(
             height: 8,
             width: double.infinity,
-            decoration: BoxDecoration(color: tokens.surface2, borderRadius: BorderRadius.circular(4)),
+            decoration: BoxDecoration(color: tokens.surface2, borderRadius: BorderRadius.circular(10)),
           ),
           Container(
             height: 8,
             width: (c.maxWidth * fraction.clamp(0.0, 1.0)).clamp(2.0, c.maxWidth),
-            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
           ),
         ],
       );

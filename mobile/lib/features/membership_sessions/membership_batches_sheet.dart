@@ -488,7 +488,7 @@ class _SmallBtn extends StatelessWidget {
     final color = danger ? tokens.destructive : tokens.violet;
     return Material(
       color: Colors.transparent,
-      shape: StadiumBorder(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10)),
           side: BorderSide(color: color.withValues(alpha: 0.5))),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

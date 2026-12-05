@@ -104,11 +104,11 @@ class _ArtPainter extends CustomPainter {
     // The day grid, with one day ticked.
     for (var row = 0; row < 3; row++) {
       for (var col = 0; col < 4; col++) {
-        final r = RRect.fromRectAndRadius(Rect.fromLTWH(54 + col * 31.0, 98 + row * 22.0, 24, 15), const Radius.circular(4));
+        final r = RRect.fromRectAndRadius(Rect.fromLTWH(54 + col * 31.0, 98 + row * 22.0, 24, 15), const Radius.circular(10));
         canvas.drawRRect(r, Paint()..color = _cell);
       }
     }
-    final ticked = RRect.fromRectAndRadius(const Rect.fromLTWH(85, 120, 24, 15), const Radius.circular(4));
+    final ticked = RRect.fromRectAndRadius(const Rect.fromLTWH(85, 120, 24, 15), const Radius.circular(10));
     canvas.drawRRect(ticked, Paint()..color = Colors.white);
     final tick = Path()
       ..moveTo(91, 127.5)

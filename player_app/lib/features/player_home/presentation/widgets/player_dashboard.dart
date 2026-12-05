@@ -320,7 +320,7 @@ class _SummaryCard extends StatelessWidget {
         : Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(4),
               color: tone.withValues(alpha: p.isDark ? 0.16 : 0.12),
             ),
             child: Text(
@@ -386,7 +386,7 @@ class _SummaryCard extends StatelessWidget {
                   width: compact ? 42 : 50,
                   height: compact ? 42 : 50,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(4),
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -554,7 +554,7 @@ class _ScheduleRow extends StatelessWidget {
     final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(4),
         color: AppColors.success.withValues(alpha: 0.16),
         border: Border.all(color: AppColors.success.withValues(alpha: 0.4)),
       ),
@@ -574,14 +574,14 @@ class _ScheduleRow extends StatelessWidget {
           height: 40,
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.18),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(4),
           ),
           child: Icon(_kindIcon(item.kind), color: color, size: 22),
         );
         return Container(
           padding: const EdgeInsets.fromLTRB(0, 10, 12, 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(4),
             color: p.isDark ? p.background.withValues(alpha: 0.35) : p.elevated,
             border: Border.all(color: p.border),
           ),

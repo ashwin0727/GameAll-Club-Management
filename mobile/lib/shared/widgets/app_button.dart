@@ -99,7 +99,7 @@ class GhostButton extends StatelessWidget {
       overlayColor: tokens.surface2,
       minimumSize: const Size(0, AppSpacing.huge),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      shape: const StadiumBorder(),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
     );
     if (icon == null) {
       return TextButton(onPressed: onPressed, style: style, child: Text(label, overflow: TextOverflow.ellipsis));
@@ -133,7 +133,7 @@ class DangerButton extends StatelessWidget {
         foregroundColor: Colors.white,
         disabledBackgroundColor: tokens.destructive.withValues(alpha: 0.35),
         minimumSize: const Size.fromHeight(AppSpacing.huge),
-        shape: const StadiumBorder(),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
         elevation: 0,
       ),
       child: isLoading

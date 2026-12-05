@@ -484,8 +484,8 @@ class _PersonalInfoPageState extends ConsumerState<PersonalInfoPage> {
     errorText: error,
     filled: true,
     fillColor: p.isDark ? const Color(0xFF0E1630) : p.elevated,
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.border)),
-    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.border)),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: p.border)),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: p.border)),
   );
 
   Widget _field(
@@ -521,7 +521,7 @@ class _PersonalInfoPageState extends ConsumerState<PersonalInfoPage> {
       Pressable(
         key: ValueKey(key),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(4),
         child: InputDecorator(
           decoration: _deco(p, label, required: required, error: error),
           child: Row(
@@ -554,7 +554,7 @@ class _PersonalInfoPageState extends ConsumerState<PersonalInfoPage> {
     return Builder(
       builder: (ctx) => Pressable(
         key: ValueKey(key),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(4),
         onTap: () async {
           final box = ctx.findRenderObject() as RenderBox;
           final overlay = Overlay.of(ctx).context.findRenderObject() as RenderBox;
@@ -571,7 +571,7 @@ class _PersonalInfoPageState extends ConsumerState<PersonalInfoPage> {
             color: p.isDark ? const Color(0xFF14213F) : p.surface,
             elevation: 10,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(4),
               side: BorderSide(color: p.border),
             ),
             items: [
@@ -654,7 +654,7 @@ class _PersonalInfoPageState extends ConsumerState<PersonalInfoPage> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.success.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(color: AppColors.success.withValues(alpha: 0.5)),
       ),
       child: Row(
@@ -726,7 +726,7 @@ class _PersonalInfoPageState extends ConsumerState<PersonalInfoPage> {
                   child: Pressable(
                     key: const ValueKey('pi-photo-camera'),
                     onTap: _photoBusy ? null : _changePhoto,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(4),
                     child: Container(
                       width: 34,
                       height: 34,
@@ -754,7 +754,7 @@ class _PersonalInfoPageState extends ConsumerState<PersonalInfoPage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(4),
               color: p.isDark ? const Color(0xFF0E1630) : p.secondaryBackground,
             ),
             child: Column(
@@ -814,11 +814,11 @@ class _PersonalInfoPageState extends ConsumerState<PersonalInfoPage> {
       return Pressable(
         key: ValueKey('pi-tab-${t.name}'),
         onTap: () => setState(() => _tab = t),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(4),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(4),
             gradient: on ? AppColors.accentGradient : null,
           ),
           child: Row(
@@ -1001,7 +1001,7 @@ class _PersonalInfoPageState extends ConsumerState<PersonalInfoPage> {
           key: const ValueKey('pi-doc-card'),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(4),
             color: p.isDark ? const Color(0xFF0E1630) : p.secondaryBackground,
             border: Border.all(color: p.border),
           ),

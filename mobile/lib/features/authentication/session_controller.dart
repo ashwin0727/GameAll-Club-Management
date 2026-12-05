@@ -68,6 +68,8 @@ class SessionState {
   bool canAccessPath(String path) {
     // A coach login opens only its own small set of screens, whatever else the role was given.
     if (coachLogin && !coachLoginMayOpen(path)) return false;
+    // Inventory is not one of the matrix pages: it has its own keys, and the whole area needs View.
+    if ((path == '/inventory' || path.startsWith('/inventory/')) && !can('INVENTORY_VIEW')) return false;
     final hit = accessPageForPath(path);
     if (hit == null) return true;
     final level = pageLevel(hit.page);

@@ -119,7 +119,8 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Set all').first);
+    // the first 'Set all' is the whole list's; the second is the first group's (Main)
+    await tester.tap(find.text('Set all').at(1));
     await tester.pumpAndSettle();
     await tester.tap(find.text('All Edit'));
     await tester.pumpAndSettle();

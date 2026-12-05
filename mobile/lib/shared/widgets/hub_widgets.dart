@@ -27,14 +27,14 @@ class HubTabBar extends StatelessWidget implements PreferredSizeWidget {
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: tokens.surface0,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: tokens.borderColor),
         ),
         child: TabBar(
           controller: controller,
           indicator: BoxDecoration(
             color: tokens.surface3,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: tokens.borderColor),
           ),
           indicatorSize: TabBarIndicatorSize.tab,
@@ -161,11 +161,11 @@ class HubCreateAction extends StatelessWidget {
     final tokens = context.tokens;
     return Center(
       child: DecoratedBox(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.pill), color: tokens.accentSolid(tokens.violet)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: tokens.accentSolid(tokens.violet)),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
+            borderRadius: BorderRadius.circular(10),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 9),

@@ -37,7 +37,7 @@ class IntroDots extends StatelessWidget {
             width: i == index ? 22 : 8,
             decoration: BoxDecoration(
               color: i == index ? introPurple : const Color(0xFFD8CCF3),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
       ],
@@ -113,7 +113,7 @@ class WelcomeScreen extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: introPurple,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,

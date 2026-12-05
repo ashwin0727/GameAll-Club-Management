@@ -332,7 +332,7 @@ class _StatusChip extends StatelessWidget {
             const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 9),
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: selected ? fill : t.borderColor),
         ),
         child: Row(

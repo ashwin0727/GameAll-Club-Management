@@ -68,7 +68,7 @@ class _FakeFinanceRepository implements FinanceRepository {
 
 class _FakeSession extends SessionController {
   @override
-  SessionState build() => SessionState(user: null, facility: _facility(), isLoading: false);
+  SessionState build() => SessionState(user: null, facility: _facility(), baseRole: 'owner', isLoading: false);
 }
 
 void main() {

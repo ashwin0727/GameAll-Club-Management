@@ -74,7 +74,7 @@ class CoachingKpi extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: tokens.surface2,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: tokens.borderColor),
       ),
       child: Column(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/access/access.dart';
 import '../../core/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -222,7 +223,9 @@ class _RefundsScreenState extends ConsumerState<RefundsScreen> {
                           isWorking: _workingId == ex.id,
                           sourceLabel: _sourceTypeLabel(ex.sourceType),
                           reasonLabel: _exceptionReasonLabel(ex.reason),
-                          onInitiate: () => _initiateRefund(ex.id),
+                          onInitiate: ref.watch(sessionControllerProvider).canEditPage(accessPageRefunds)
+                              ? () => _initiateRefund(ex.id)
+                              : null,
                         ),
                       const SizedBox(height: AppSpacing.xl),
                       _SectionHeader(
@@ -348,7 +351,7 @@ class _ExceptionCard extends StatelessWidget {
   final bool isWorking;
   final String sourceLabel;
   final String reasonLabel;
-  final VoidCallback onInitiate;
+  final VoidCallback? onInitiate;
 
   @override
   Widget build(BuildContext context) {
@@ -388,7 +391,7 @@ class _ExceptionCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            _RefundButton(isWorking: isWorking, onPressed: onInitiate),
+            if (onInitiate != null) _RefundButton(isWorking: isWorking, onPressed: onInitiate!),
           ],
         ),
       ),
@@ -410,7 +413,7 @@ class _RefundButton extends StatelessWidget {
     final tokens = context.tokens;
     return Material(
       color: tokens.primary,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
+      borderRadius: BorderRadius.circular(10),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: isWorking ? null : onPressed,

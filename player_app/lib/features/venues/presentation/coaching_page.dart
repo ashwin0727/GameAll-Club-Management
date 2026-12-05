@@ -312,12 +312,12 @@ class _Results extends ConsumerWidget {
                     ),
                   ),
                 ),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(4),
                 child: Container(
                   height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(4),
                     border: Border.all(color: p.border),
                     color: p.surface,
                   ),
@@ -444,7 +444,7 @@ class CoachingFiltersPanel extends ConsumerWidget {
       child: Pressable(
         key: key,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(4),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),
           child: Row(
@@ -510,7 +510,7 @@ class CoachingFiltersPanel extends ConsumerWidget {
     }) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(color: p.border),
         color: p.isDark ? p.background.withValues(alpha: 0.5) : p.elevated,
       ),
@@ -555,7 +555,7 @@ class CoachingFiltersPanel extends ConsumerWidget {
             Pressable(
               key: const ValueKey('clear-filters'),
               onTap: f.activeCount == 0 ? null : ctl.clear,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(4),
               child: Padding(
                 padding: const EdgeInsets.all(4),
                 child: Text(
@@ -618,12 +618,12 @@ class CoachingFiltersPanel extends ConsumerWidget {
         Pressable(
           key: const ValueKey('apply-filters'),
           onTap: onApply,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(4),
           child: Container(
             height: 52,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(4),
               gradient: const LinearGradient(
                 colors: [Color(0xFF9B5CFF), Color(0xFF3D7BFF)],
               ),
@@ -660,7 +660,7 @@ class CoachingFiltersPanel extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(color: p.border),
         color: p.surface.withValues(alpha: p.isDark ? 0.55 : 1),
       ),
@@ -838,7 +838,7 @@ class CoachingProgramCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
-    final radius = BorderRadius.circular(18);
+    final radius = BorderRadius.circular(4);
     final saved = ref.watch(savedVenuesProvider).contains(item.venueId);
 
     final placeholder = VenueScene(sport: item.sport);
@@ -885,7 +885,7 @@ class CoachingProgramCard extends ConsumerWidget {
               key: ValueKey('heart-${item.programId}'),
               onTap: () =>
                   ref.read(savedVenuesProvider.notifier).toggle(item.venueId),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(4),
               child: Container(
                 width: 36,
                 height: 36,
@@ -957,12 +957,12 @@ class CoachingProgramCard extends ConsumerWidget {
             child: Pressable(
               key: ValueKey('open-venue-${item.programId}'),
               onTap: onVenue,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(4),
               child: Container(
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(4),
                   color: Colors.black.withValues(alpha: 0.5),
                   border: Border.all(
                     color: Colors.white.withValues(alpha: 0.35),
@@ -986,13 +986,13 @@ class CoachingProgramCard extends ConsumerWidget {
     final button = Pressable(
       key: ValueKey('enroll-${item.programId}'),
       onTap: onEnroll,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(4),
       child: Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 18),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(4),
           gradient: const LinearGradient(
             colors: [Color(0xFF9B5CFF), Color(0xFF5B6CFF)],
           ),
@@ -1233,7 +1233,7 @@ class _CoachRow extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(4),
                           color: p.isDark
                               ? const Color(0xFF1B2547)
                               : p.elevated,
@@ -1308,7 +1308,7 @@ class _ProgramBox extends StatelessWidget {
       key: ValueKey('program-${item.programId}'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(4),
         color: p.isDark ? const Color(0xFF111A35) : p.elevated,
         border: Border.all(
           color: p.isDark ? const Color(0xFF2E3B63) : p.border,
@@ -1330,7 +1330,7 @@ class _ProgramBox extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(4),
                   color: const Color(0xFF7C5CFF)
                       .withValues(alpha: p.isDark ? 0.25 : 0.12),
                 ),

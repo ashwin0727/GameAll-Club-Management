@@ -16,6 +16,7 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/misc.dart';
 import '../../shared/widgets/pagination_bar.dart';
 import '../../shared/widgets/picker_chip.dart';
+import '../../shared/widgets/app_stat_strip.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/states.dart';
 import '../authentication/session_controller.dart';
@@ -299,22 +300,13 @@ class _CoachingStudentsScreenState extends ConsumerState<CoachingStudentsScreen>
 
   Widget _kpiGrid() {
     final k = _kpis;
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: AppSpacing.sm,
-      crossAxisSpacing: AppSpacing.sm,
-      childAspectRatio: 2.4,
-      children: k == null
-          ? const [SkeletonStatTile(), SkeletonStatTile(), SkeletonStatTile(), SkeletonStatTile()]
-          : [
-              CoachingKpi(label: 'Total Students', value: '${k.total}'),
-              CoachingKpi(label: 'Active Students', value: '${k.active}'),
-              CoachingKpi(label: 'Inactive Students', value: '${k.inactive}'),
-              CoachingKpi(label: 'Pending Payment', value: '${k.pendingPayment}'),
-            ],
-    );
+    if (k == null) return const AppStatStripSkeleton(count: 4);
+    return AppStatStrip(items: [
+      AppStatItem(label: 'Total students', value: '${k.total}'),
+      AppStatItem(label: 'Active students', value: '${k.active}'),
+      AppStatItem(label: 'Inactive students', value: '${k.inactive}'),
+      AppStatItem(label: 'Pending payment', value: '${k.pendingPayment}'),
+    ]);
   }
 
   /// "Pending" / "Partial" — the roster's own wording for what the student still owes.

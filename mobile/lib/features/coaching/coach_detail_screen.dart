@@ -13,11 +13,12 @@ import '../../data/repositories/repository_providers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/misc.dart';
+import '../../shared/widgets/app_stat_strip.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/states.dart';
 import '../authentication/session_controller.dart';
 import '../staff/staff_common.dart';
-import 'add_coach_validation.dart' show findAvailabilityConflict;
+import 'coach_availability_editor.dart';
 import 'coaching_common.dart';
 import '../../shared/widgets/app_dropdown.dart';
 
@@ -172,19 +173,11 @@ class _CoachDetailScreenState extends ConsumerState<CoachDetailScreen> {
             _onboardingBanner(_onboarding!)!,
           ],
           const SizedBox(height: AppSpacing.md),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: AppSpacing.sm,
-            crossAxisSpacing: AppSpacing.sm,
-            childAspectRatio: 1.5,
-            children: [
-              CoachingKpi(label: 'Sessions', value: '${c.sessionsThisMonth}', hint: 'this month'),
-              CoachingKpi(label: 'Students', value: '${c.activeStudents}'),
-              CoachingKpi(label: 'Programs', value: '${c.programsCount}'),
-            ],
-          ),
+          AppStatStrip(items: [
+            AppStatItem(label: 'Sessions', value: '${c.sessionsThisMonth}', hint: 'this month'),
+            AppStatItem(label: 'Students', value: '${c.activeStudents}'),
+            AppStatItem(label: 'Programs', value: '${c.programsCount}'),
+          ]),
           const SizedBox(height: AppSpacing.md),
           SegmentedTabs(tabs: _tabs, index: _tab, onChanged: (i) => setState(() => _tab = i)),
           const SizedBox(height: AppSpacing.md),
@@ -294,7 +287,7 @@ class _CoachDetailScreenState extends ConsumerState<CoachDetailScreen> {
   }
 
   Widget _availability(CoachDetail c, bool canManage) {
-    return _AvailabilityEditor(
+    return CoachAvailabilityEditor(
       coachId: c.id,
       initial: c.availability,
       canManage: canManage,
@@ -315,166 +308,6 @@ class _CoachDetailScreenState extends ConsumerState<CoachDetailScreen> {
           ],
         ),
       );
-}
-
-class _AvailabilityEditor extends ConsumerStatefulWidget {
-  const _AvailabilityEditor({
-    required this.coachId,
-    required this.initial,
-    required this.canManage,
-    required this.onSaved,
-  });
-
-  final String coachId;
-  final List<AvailabilityWindow> initial;
-  final bool canManage;
-  final VoidCallback onSaved;
-
-  @override
-  ConsumerState<_AvailabilityEditor> createState() => _AvailabilityEditorState();
-}
-
-class _AvailabilityEditorState extends ConsumerState<_AvailabilityEditor> {
-  late final List<AvailabilityWindow> _windows = List.of(widget.initial);
-  bool _dirty = false;
-  bool _saving = false;
-  String? _error;
-
-  Future<void> _save() async {
-    for (final w in _windows) {
-      if (w.endTime.compareTo(w.startTime) <= 0) {
-        setState(() => _error = "Every window's end time must be after its start time.");
-        return;
-      }
-    }
-    final clash = findAvailabilityConflict(_windows);
-    if (clash != null) {
-      setState(() => _error = clash);
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await ref.read(coachingRepositoryProvider).setCoachAvailability(widget.coachId, _windows);
-      setState(() => _dirty = false);
-      widget.onSaved();
-    } on AppException catch (e) {
-      setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Future<void> _pickTime(int i, bool isStart) async {
-    final w = _windows[i];
-    final parts = (isStart ? w.startTime : w.endTime).split(':');
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])),
-    );
-    if (picked == null) return;
-    final v = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-    setState(() {
-      _windows[i] = isStart ? w.copyWith(startTime: v) : w.copyWith(endTime: v);
-      _dirty = true;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Recurring Weekly Availability', style: Theme.of(context).textTheme.titleSmall),
-          Text('Sessions can only be scheduled inside these windows, in the facility timezone.',
-              style: AppTypography.caption(context)),
-          const SizedBox(height: AppSpacing.sm),
-          if (_windows.isEmpty) Text('No availability set.', style: AppTypography.secondary(context)),
-          ..._windows.asMap().entries.map((e) {
-            final i = e.key;
-            final w = e.value;
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 96,
-                    child: AppDropdown<int>(
-                      initialValue: w.dayOfWeek,
-                      decoration: const InputDecoration(isDense: true),
-                      items: List.generate(
-                        7,
-                        (d) => DropdownMenuItem(value: d, child: Text(dayLabels[d])),
-                      ),
-                      onChanged: widget.canManage
-                          ? (v) => setState(() {
-                                _windows[i] = w.copyWith(dayOfWeek: v ?? w.dayOfWeek);
-                                _dirty = true;
-                              })
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: widget.canManage ? () => _pickTime(i, true) : null,
-                      child: Text(w.startTime),
-                    ),
-                  ),
-                  const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('–')),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: widget.canManage ? () => _pickTime(i, false) : null,
-                      child: Text(w.endTime),
-                    ),
-                  ),
-                  if (widget.canManage)
-                    IconButton(
-                      icon: const Icon(Icons.close, size: 18),
-                      onPressed: () => setState(() {
-                        _windows.removeAt(i);
-                        _dirty = true;
-                      }),
-                    ),
-                ],
-              ),
-            );
-          }),
-          if (widget.canManage) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => setState(() {
-                    _windows.add(const AvailabilityWindow(dayOfWeek: 1, startTime: '16:00', endTime: '20:00'));
-                    _dirty = true;
-                  }),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add Window'),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            PrimaryButton(
-              label: 'Save Availability',
-              loadingLabel: 'Saving…',
-              isLoading: _saving,
-              onPressed: _dirty ? _save : null,
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(_error!, style: TextStyle(color: context.tokens.destructive)),
-          ],
-        ],
-      ),
-    );
-  }
 }
 
 class _EditCoachSheet extends ConsumerStatefulWidget {
@@ -618,19 +451,7 @@ class _CoachDetailSkeleton extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: AppSpacing.sm,
-          crossAxisSpacing: AppSpacing.sm,
-          childAspectRatio: 1.5,
-          children: const [
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-          ],
-        ),
+        const AppStatStripSkeleton(count: 3),
         const SizedBox(height: AppSpacing.md),
         const SkeletonChipRow(count: 4),
         const SizedBox(height: AppSpacing.md),

@@ -42,7 +42,7 @@ class PeakHoursChart extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(color: tokens.borderColor, width: 0.6),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Center(
         child: Column(

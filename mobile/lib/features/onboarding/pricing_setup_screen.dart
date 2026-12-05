@@ -421,7 +421,7 @@ class _PricingSetupScreenState extends ConsumerState<PricingSetupScreen> {
         behavior: HitTestBehavior.opaque,
         child: Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: on ? SetupColors.activeBg : SetupColors.background, borderRadius: BorderRadius.circular(14), border: Border.all(color: on ? SetupColors.primary : SetupColors.border, width: on ? 1.5 : 1)),
+          decoration: BoxDecoration(color: on ? SetupColors.activeBg : SetupColors.background, borderRadius: BorderRadius.circular(10), border: Border.all(color: on ? SetupColors.primary : SetupColors.border, width: on ? 1.5 : 1)),
           child: Row(
             children: [
               Icon(icon, size: 30, color: SetupColors.text),
@@ -459,7 +459,7 @@ class _PricingSetupScreenState extends ConsumerState<PricingSetupScreen> {
 
   Widget _chip(String text, {IconData? icon}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: const Color(0xFFEDE7FF), borderRadius: BorderRadius.circular(6)),
+        decoration: BoxDecoration(color: const Color(0xFFEDE7FF), borderRadius: BorderRadius.circular(10)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -611,7 +611,7 @@ class _PricingSetupScreenState extends ConsumerState<PricingSetupScreen> {
       key: ValueKey('slot-${slot.id}'),
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: const Color(0xFFFBFAFE), borderRadius: BorderRadius.circular(12), border: Border.all(color: problem != null ? SetupColors.error : const Color(0xFFEFECF6))),
+      decoration: BoxDecoration(color: const Color(0xFFFBFAFE), borderRadius: BorderRadius.circular(10), border: Border.all(color: problem != null ? SetupColors.error : const Color(0xFFEFECF6))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -692,18 +692,18 @@ class _PricingSetupScreenState extends ConsumerState<PricingSetupScreen> {
     return Container(
       key: ValueKey('sport-tile-${sport.id}'),
       margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: p?.base != null ? SetupColors.error : (open ? SetupColors.border : const Color(0xFFEFECF6)))),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: p?.base != null ? SetupColors.error : (open ? SetupColors.border : const Color(0xFFEFECF6)))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
             key: ValueKey('sport-toggle-${sport.id}'),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             onTap: () => setState(() => _expandedSport = open ? null : sport.id),
             child: Container(
               constraints: const BoxConstraints(minHeight: 52),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: open ? SetupColors.activeBg : const Color(0xFFFBFAFE), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: open ? SetupColors.activeBg : const Color(0xFFFBFAFE), borderRadius: BorderRadius.circular(10)),
               child: Row(
                 children: [
                   Text(sport.icon, style: const TextStyle(fontSize: 22)),
@@ -747,7 +747,7 @@ class _PricingSetupScreenState extends ConsumerState<PricingSetupScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: SetupColors.activeBg, borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: SetupColors.activeBg, borderRadius: BorderRadius.circular(10)),
               child: Text('${sport.icon}  ${sport.name} (${_courtEntries.where((c) => c.sportId == sport.id).length})', style: setupText(size: 14, weight: FontWeight.w600)),
             ),
             const SizedBox(height: 6),

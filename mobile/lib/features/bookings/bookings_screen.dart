@@ -2,6 +2,7 @@ import 'cancel_quote_dialog.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/access/access.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -326,6 +327,7 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
   /// already filled in. Time that has already started (or a past day) does nothing.
   Future<void> _openQuickBooking(PlayingArea area, BookingTimeSlot slot) async {
     if (!slot.startTime.isAfter(DateTime.now())) return;
+    if (!ref.read(sessionControllerProvider).canEditPage(accessPageCalendar)) return; // View-only: no booking from the grid
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -406,7 +408,7 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                     horizontal: AppSpacing.md, vertical: 7),
                 decoration: BoxDecoration(
                   color: tokens.surface1,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: tokens.borderColor),
                 ),
                 child: Row(
@@ -934,7 +936,7 @@ class _CourtsScheduleViewState extends State<CourtsScheduleView> {
                                       horizontal: 1),
                                   decoration: BoxDecoration(
                                     color: bc.withValues(alpha: 0.16),
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
                                     p.label,
@@ -1330,7 +1332,7 @@ class _CourtLane extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           decoration: BoxDecoration(
             gradient: _blockGradient(kind, tokens),
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(10),
             boxShadow: [
               BoxShadow(
                   color: Colors.black.withValues(alpha: 0.28),
@@ -1959,9 +1961,12 @@ class _BookingDetailsSheetState extends ConsumerState<_BookingDetailsSheet> {
   /// auto-closes on a settled payment the way the membership sheet does.
   bool _changed = false;
 
-  bool get _canModify => _booking.status == BookingStatus.pending || _booking.status == BookingStatus.confirmed;
+  // Pay, reschedule and cancel are Edit actions on the Calendar page: a View-only role reads the booking only.
+  bool get _canEditCalendar => ref.read(sessionControllerProvider).canEditPage(accessPageCalendar);
 
-  bool get _canPay => _booking.paymentStatus == PaymentStatus.pending;
+  bool get _canModify => _canEditCalendar && (_booking.status == BookingStatus.pending || _booking.status == BookingStatus.confirmed);
+
+  bool get _canPay => _canEditCalendar && _booking.paymentStatus == PaymentStatus.pending;
 
   /// Asks which method the guest/member actually paid with — no Razorpay
   /// checkout here; this records a payment already collected offline (cash

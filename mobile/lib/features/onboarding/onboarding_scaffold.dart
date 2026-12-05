@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
 import '../authentication/auth_widgets.dart';
@@ -185,7 +184,7 @@ class _Header extends StatelessWidget {
                         color: i <= stepIndex
                             ? tokens.primary
                             : tokens.textPrimary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                   ),

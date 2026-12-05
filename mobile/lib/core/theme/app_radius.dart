@@ -4,12 +4,12 @@
 class AppRadius {
   const AppRadius._();
 
-  static const double xs = 4;
-  static const double sm = 8;
-  // Corrected from 10 → the spec's actual 12px token — a 2px nudge, not a
-  // new value invented for this redesign (spec §"Radius System").
-  static const double md = 12;
-  static const double lg = 16;
+  static const double xs = 10;
+  static const double sm = 10;
+  // Boxes, buttons, inputs, list rows and menus all use a 10 px corner. Only sheets/dialogs (xl+) and pills
+  // for non-interactive badges stay rounder.
+  static const double md = 10;
+  static const double lg = 10;
   static const double xl = 20;
   static const double xxl = 24;
   static const double xxxl = 32;

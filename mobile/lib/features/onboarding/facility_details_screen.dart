@@ -960,7 +960,7 @@ class _SetupAmenitiesState extends State<_SetupAmenities> {
             Container(
               height: 20,
               width: 20,
-              decoration: BoxDecoration(color: on ? SetupColors.primary : Colors.transparent, borderRadius: BorderRadius.circular(5), border: Border.all(color: on ? SetupColors.primary : SetupColors.border, width: 1.6)),
+              decoration: BoxDecoration(color: on ? SetupColors.primary : Colors.transparent, borderRadius: BorderRadius.circular(10), border: Border.all(color: on ? SetupColors.primary : SetupColors.border, width: 1.6)),
               child: on ? const Icon(Icons.check, size: 14, color: Colors.white) : null,
             ),
             const SizedBox(width: 8),

@@ -405,7 +405,7 @@ class _RevenueReportScreenState extends ConsumerState<RevenueReportScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: active ? tokens.accentSolid(tokens.primary) : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
+            borderRadius: BorderRadius.circular(10),
           ),
           child: Text(label,
               style: TextStyle(
@@ -919,7 +919,7 @@ class _Header extends StatelessWidget {
       children: [
         InkWell(
           onTap: () => context.canPop() ? context.pop() : null,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(10),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
             child: Icon(Icons.arrow_back, color: tokens.textPrimary),

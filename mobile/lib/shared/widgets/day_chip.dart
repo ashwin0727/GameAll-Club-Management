@@ -38,7 +38,7 @@ class DayChip extends StatelessWidget {
           side: BorderSide(color: selected ? t.primary : t.borderColor, width: selected ? 1.5 : 1),
         ),
         child: InkWell(
-          customBorder: const StadiumBorder(),
+          customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
           onTap: onChanged == null ? null : () => onChanged!(!selected),
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: compact ? 52 : 64, minHeight: compact ? 36 : 44),

@@ -12,6 +12,7 @@ import '../../core/theme/app_typography.dart';
 import '../../data/models/coaching.dart';
 import '../../data/repositories/repository_providers.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_stat_strip.dart';
 import '../../shared/widgets/misc.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/states.dart';
@@ -187,20 +188,12 @@ class _CoachingProgramDetailScreenState extends ConsumerState<CoachingProgramDet
           const SizedBox(height: AppSpacing.sm),
           Text('${p.level} · ${p.ageGroup} · ${p.category}', style: AppTypography.secondary(context)),
           const SizedBox(height: AppSpacing.md),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: AppSpacing.sm,
-            crossAxisSpacing: AppSpacing.sm,
-            childAspectRatio: 2.4,
-            children: [
-              CoachingKpi(label: 'Active Students', value: '${p.activeStudents}'),
-              CoachingKpi(label: 'Total Enrollments', value: '${p.totalEnrollments}'),
-              CoachingKpi(label: 'Scheduled', value: '${p.scheduledSessions}'),
-              CoachingKpi(label: 'Completed', value: '${p.completedSessions}'),
-            ],
-          ),
+          AppStatStrip(items: [
+            AppStatItem(label: 'Active students', value: '${p.activeStudents}'),
+            AppStatItem(label: 'Total enrollments', value: '${p.totalEnrollments}'),
+            AppStatItem(label: 'Scheduled', value: '${p.scheduledSessions}'),
+            AppStatItem(label: 'Completed', value: '${p.completedSessions}'),
+          ]),
           const SizedBox(height: AppSpacing.sm),
           // A coach login has no enrollments list to jump to (that is where payments live).
           if (!ref.read(sessionControllerProvider).coachLogin)
@@ -326,20 +319,7 @@ class _CoachingProgramDetailSkeleton extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         const AppSkeleton(width: 200, height: 12),
         const SizedBox(height: AppSpacing.md),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: AppSpacing.sm,
-          crossAxisSpacing: AppSpacing.sm,
-          childAspectRatio: 2.4,
-          children: const [
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-          ],
-        ),
+        const AppStatStripSkeleton(count: 4),
         const SizedBox(height: AppSpacing.md),
         SkeletonCard(
           child: Column(

@@ -141,7 +141,7 @@ class _MembershipRevenueTrendState extends ConsumerState<MembershipRevenueTrend>
                               height: 16,
                               decoration: BoxDecoration(
                                 color: context.tokens.surface2,
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(10),
                               ),
                             ),
                             Container(
@@ -149,7 +149,7 @@ class _MembershipRevenueTrendState extends ConsumerState<MembershipRevenueTrend>
                               width: (c.maxWidth * (p.amountInr / max)).clamp(2, c.maxWidth),
                               decoration: BoxDecoration(
                                 color: AppColors.primary,
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(10),
                               ),
                             ),
                           ],

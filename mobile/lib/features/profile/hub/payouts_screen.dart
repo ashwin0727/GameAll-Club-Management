@@ -106,7 +106,7 @@ class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(color: t.destructive.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: t.destructive.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
               child: Text(_error!, style: TextStyle(color: t.destructive, fontSize: 13)),
             ),
             const SizedBox(height: AppSpacing.md),

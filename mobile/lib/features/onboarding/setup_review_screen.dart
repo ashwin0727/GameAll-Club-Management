@@ -76,7 +76,7 @@ class _SetupReviewScreenState extends ConsumerState<SetupReviewScreen> {
     Widget next(IconData icon, String title, String text) => Container(
           width: double.infinity,
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: SetupColors.activeBg.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: SetupColors.activeBg.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(10)),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -153,7 +153,7 @@ class _SetupReviewScreenState extends ConsumerState<SetupReviewScreen> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: const Color(0xFFFDF3F3), border: Border.all(color: const Color(0xFFF3C9C9)), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: const Color(0xFFFDF3F3), border: Border.all(color: const Color(0xFFF3C9C9)), borderRadius: BorderRadius.circular(10)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -189,7 +189,7 @@ class _SetupReviewScreenState extends ConsumerState<SetupReviewScreen> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: const Color(0xFFF1FAF3), border: Border.all(color: const Color(0xFFBFE5C6)), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: const Color(0xFFF1FAF3), border: Border.all(color: const Color(0xFFBFE5C6)), borderRadius: BorderRadius.circular(10)),
           child: Wrap(
             spacing: 18,
             runSpacing: 10,
@@ -218,7 +218,7 @@ class _SetupReviewScreenState extends ConsumerState<SetupReviewScreen> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(color: const Color(0xFFEFE8FF), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: const Color(0xFFEFE8FF), borderRadius: BorderRadius.circular(10)),
           child: Row(
             children: [
               const Icon(Icons.info_outline, size: 20),

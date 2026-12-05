@@ -298,7 +298,7 @@ class _MyCoachingPageState extends ConsumerState<MyCoachingPage>
               final browse = Pressable(
                 key: const ValueKey('mc-browse'),
                 onTap: () => widget.onNavigate(AppRoutes.coaching),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(4),
                 child: Padding(
                   padding: EdgeInsets.symmetric(
                     horizontal: wide ? 8 : 0,
@@ -459,14 +459,14 @@ class _Content extends StatelessWidget {
                   Pressable(
                     key: ValueKey('mc-switch-$i'),
                     onTap: () => onSwitch(i),
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(4),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 9,
                       ),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(4),
                         border: Border.all(
                           color: i == index ? AppColors.violet : p.border,
                         ),
@@ -579,7 +579,7 @@ class _Hero extends StatelessWidget {
           key: const ValueKey('mc-status'),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(4),
             color: pillColor.withValues(alpha: 0.16),
             border: Border.all(color: pillColor.withValues(alpha: 0.55)),
           ),
@@ -766,7 +766,7 @@ class _Hero extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(4),
                           border: Border.all(
                             color: Colors.white.withValues(alpha: 0.25),
                           ),
@@ -789,7 +789,7 @@ class _Hero extends StatelessWidget {
     final venueBlock = Row(
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(4),
           child: SizedBox(
             width: wide ? 150 : 100,
             height: wide ? 92 : 72,
@@ -844,14 +844,14 @@ class _Hero extends StatelessWidget {
                 Pressable(
                   key: const ValueKey('mc-view-venue'),
                   onTap: onVenue,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(4),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(4),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.4),
                       ),
@@ -920,7 +920,7 @@ class _Hero extends StatelessWidget {
       key: const ValueKey('mc-hero'),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(
           color: const Color(0xFF8B5CF6).withValues(alpha: 0.5),
         ),
@@ -1007,7 +1007,7 @@ class _ProgressCard extends StatelessWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(color: p.border),
           ),
           child: Icon(
@@ -1052,7 +1052,7 @@ class _ProgressCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               key: const ValueKey('mc-progress-bar'),
               value: pr.percent / 100,
@@ -1132,7 +1132,7 @@ class _PayBanner extends StatelessWidget {
       key: const ValueKey('mc-pay-banner'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(color: tint.withValues(alpha: 0.6)),
         color: Color.alphaBlend(
           tint.withValues(alpha: p.isDark ? 0.12 : 0.08),
@@ -1178,7 +1178,7 @@ class _PausedBanner extends StatelessWidget {
       key: const ValueKey('mc-paused-banner'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(color: AppColors.warning.withValues(alpha: 0.6)),
         color: AppColors.warning.withValues(alpha: 0.1),
       ),
@@ -1402,7 +1402,7 @@ class _PayPill extends StatelessWidget {
       key: const ValueKey('mc-pay-pill'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(4),
         color: color.withValues(alpha: 0.18),
         border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
@@ -1452,7 +1452,7 @@ class _SessionRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(4),
         color: p.isDark ? const Color(0xFF111A35) : p.elevated,
         border: Border.all(
           color: p.isDark ? const Color(0xFF2E3B63) : p.border,
@@ -1464,7 +1464,7 @@ class _SessionRow extends StatelessWidget {
             width: 60,
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(4),
               color: p.isDark ? const Color(0xFF1B2547) : p.surface,
             ),
             child: Column(
@@ -1518,7 +1518,7 @@ class _SessionRow extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(4),
               color: color.withValues(alpha: 0.16),
               border: Border.all(color: color.withValues(alpha: 0.45)),
             ),
@@ -1552,7 +1552,7 @@ class _UpcomingCard extends StatelessWidget {
           ? Pressable(
               key: const ValueKey('mc-view-all'),
               onTap: onAll,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(4),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Row(
@@ -1626,11 +1626,11 @@ class _Actions extends StatelessWidget {
     }) => Pressable(
       key: ValueKey('mc-action-$key'),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(4),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(4),
           color: p.isDark ? const Color(0xFF111A35) : p.elevated,
           border: Border.all(
             color: p.isDark ? const Color(0xFF2E3B63) : p.border,
@@ -2056,7 +2056,7 @@ class _NotesTab extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(4),
                       color: p.isDark ? const Color(0xFF111A35) : p.elevated,
                       border: Border.all(
                         color: p.isDark ? const Color(0xFF2E3B63) : p.border,
@@ -2080,7 +2080,7 @@ class _NotesTab extends StatelessWidget {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(4),
                                 color: tint(c.notes[i].progress)
                                     .withValues(alpha: 0.16),
                                 border: Border.all(

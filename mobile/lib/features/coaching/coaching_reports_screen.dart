@@ -8,6 +8,7 @@ import '../../data/models/coaching.dart';
 import '../../data/repositories/repository_providers.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/picker_chip.dart';
+import '../../shared/widgets/app_stat_strip.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/states.dart';
 import '../authentication/session_controller.dart';
@@ -103,24 +104,13 @@ class _CoachingReportsScreenState extends ConsumerState<CoachingReportsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: AppSpacing.sm,
-          crossAxisSpacing: AppSpacing.sm,
-          childAspectRatio: 2.0,
-          children: [
-            CoachingKpi(label: 'Active Students', value: '${d.activeStudents}'),
-            CoachingKpi(label: 'Active Programs', value: '${d.activePrograms}'),
-            CoachingKpi(
-                label: 'Sessions',
-                value: '${d.sessionsInRange}',
-                hint: '${d.completedSessionsInRange} completed'),
-            CoachingKpi(label: 'Coaching Revenue', value: coachMoney(d.coachingRevenueMinor)),
-            CoachingKpi(label: 'Avg Utilization', value: '${d.avgCapacityUtilization.toStringAsFixed(1)}%'),
-          ],
-        ),
+        AppStatStrip(items: [
+          AppStatItem(label: 'Active students', value: '${d.activeStudents}'),
+          AppStatItem(label: 'Active programs', value: '${d.activePrograms}'),
+          AppStatItem(label: 'Sessions', value: '${d.sessionsInRange}', hint: '${d.completedSessionsInRange} completed'),
+          AppStatItem(label: 'Coaching revenue', value: coachMoney(d.coachingRevenueMinor)),
+          AppStatItem(label: 'Avg utilization', value: '${d.avgCapacityUtilization.toStringAsFixed(1)}%'),
+        ]),
         const SizedBox(height: AppSpacing.lg),
         AppCard(
           child: Column(
@@ -227,21 +217,7 @@ class _CoachingReportsSkeleton extends StatelessWidget {
       children: [
         const AppSkeleton(width: 130, height: 34, radius: 17),
         const SizedBox(height: AppSpacing.lg),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: AppSpacing.sm,
-          crossAxisSpacing: AppSpacing.sm,
-          childAspectRatio: 2.0,
-          children: const [
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-          ],
-        ),
+        const AppStatStripSkeleton(count: 5),
         const SizedBox(height: AppSpacing.lg),
         SkeletonCard(
           child: Column(

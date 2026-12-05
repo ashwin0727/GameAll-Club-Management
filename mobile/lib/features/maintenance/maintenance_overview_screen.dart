@@ -84,7 +84,7 @@ class _MaintenanceOverviewScreenState extends ConsumerState<MaintenanceOverviewS
             padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.lg, vertical: 14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.pill),
+              borderRadius: BorderRadius.circular(10),
               boxShadow: [
                 BoxShadow(
                   color: tokens.primary.withValues(alpha: 0.5),

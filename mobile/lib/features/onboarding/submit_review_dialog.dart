@@ -60,7 +60,7 @@ class _SubmitForReviewDialogState extends State<_SubmitForReviewDialog> {
   Widget _tick({required Key key, required bool value, required ValueChanged<bool> onChanged, required Widget label}) {
     return InkWell(
       key: key,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(10),
       onTap: () => onChanged(!value),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -136,7 +136,7 @@ class _SubmitForReviewDialogState extends State<_SubmitForReviewDialog> {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_purpleTop, _purple]),
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(10),
                         boxShadow: ready ? [BoxShadow(color: _purple.withValues(alpha: 0.28), blurRadius: 12, offset: const Offset(0, 5))] : null,
                       ),
                       child: SizedBox(
@@ -149,7 +149,7 @@ class _SubmitForReviewDialogState extends State<_SubmitForReviewDialog> {
                             foregroundColor: Colors.white,
                             disabledForegroundColor: Colors.white,
                             overlayColor: _purpleDeep,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w700),
                           ),
                           icon: const Icon(Icons.send_outlined, size: 20),
@@ -169,7 +169,7 @@ class _SubmitForReviewDialogState extends State<_SubmitForReviewDialog> {
                         foregroundColor: _ink,
                         backgroundColor: Colors.white,
                         side: BorderSide(color: _purple.withValues(alpha: 0.5)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w700),
                       ),
                       child: const Text('Cancel'),

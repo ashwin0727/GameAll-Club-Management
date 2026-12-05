@@ -11,6 +11,7 @@ import '../../data/models/coaching.dart';
 import '../../data/repositories/repository_providers.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/misc.dart';
+import '../../shared/widgets/app_stat_strip.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/states.dart';
 import '../authentication/session_controller.dart';
@@ -96,25 +97,17 @@ class _CoachingOverviewScreenState extends ConsumerState<CoachingOverviewScreen>
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: AppSpacing.sm,
-          crossAxisSpacing: AppSpacing.sm,
-          childAspectRatio: 1.8,
-          children: [
-            CoachingKpi(label: 'Active Students', value: '${d.activeStudents}'),
-            CoachingKpi(label: 'Active Programs', value: '${d.activePrograms}'),
-            CoachingKpi(
-                label: 'Coaches',
-                value: '${d.activeCoaches}',
-                hint: d.coachesOnLeave > 0 ? '${d.coachesOnLeave} on leave' : null),
-            CoachingKpi(label: 'Sessions / Month', value: '${d.sessionsThisMonth}'),
-            CoachingKpi(label: 'Upcoming', value: '${d.upcomingSessionsCount}'),
-            CoachingKpi(label: 'Revenue / Month', value: coachMoney(d.revenueThisMonthMinor), hint: 'collected'),
-          ],
-        ),
+        AppStatStrip(items: [
+          AppStatItem(label: 'Active students', value: '${d.activeStudents}'),
+          AppStatItem(label: 'Active programs', value: '${d.activePrograms}'),
+          AppStatItem(
+              label: 'Coaches',
+              value: '${d.activeCoaches}',
+              hint: d.coachesOnLeave > 0 ? '${d.coachesOnLeave} on leave' : null),
+          AppStatItem(label: 'Sessions / month', value: '${d.sessionsThisMonth}'),
+          AppStatItem(label: 'Upcoming', value: '${d.upcomingSessionsCount}'),
+          AppStatItem(label: 'Revenue / month', value: coachMoney(d.revenueThisMonthMinor), hint: 'collected'),
+        ]),
         const SizedBox(height: AppSpacing.lg),
         AppCard(
           child: Column(
@@ -289,22 +282,7 @@ class _CoachingOverviewSkeleton extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: AppSpacing.sm,
-          crossAxisSpacing: AppSpacing.sm,
-          childAspectRatio: 1.8,
-          children: const [
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-          ],
-        ),
+        const AppStatStripSkeleton(count: 6),
         const SizedBox(height: AppSpacing.lg),
         SkeletonCard(
           child: Column(

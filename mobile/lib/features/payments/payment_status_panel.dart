@@ -146,7 +146,7 @@ class PaymentStatusPanel extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         color: AppColors.mutedBackground.withValues(alpha: 0.4),
       ),
       child: child,

@@ -422,7 +422,7 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
           Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(border: Border.all(color: m.isPrimary ? SetupColors.primary : SetupColors.border), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(border: Border.all(color: m.isPrimary ? SetupColors.primary : SetupColors.border), borderRadius: BorderRadius.circular(10)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -459,7 +459,7 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
                     const Spacer(),
                     InkWell(
                       onTap: _busy || m.isPrimary ? null : () => _run(() => ref.read(payoutRepositoryProvider).setPrimary(m.id), 'Could not change the primary account.'),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(10),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                         child: Row(

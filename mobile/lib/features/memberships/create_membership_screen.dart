@@ -1000,7 +1000,7 @@ class _CreateMembershipScreenState extends ConsumerState<CreateMembershipScreen>
         decoration: BoxDecoration(
           color:
               selected ? tokens.violet.withValues(alpha: 0.16) : tokens.surface2,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: selected ? tokens.violet : tokens.borderColor,
             width: selected ? 1.5 : 1,
@@ -1155,7 +1155,7 @@ class _Section extends StatelessWidget {
                         tokens.violet.withValues(alpha: 0.6)
                       ],
                     ),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text('$n',
                       style: TextStyle(

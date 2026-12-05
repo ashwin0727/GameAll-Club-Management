@@ -474,7 +474,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       horizontal: AppSpacing.md, vertical: 9),
                   decoration: BoxDecoration(
                     color: selected ? tokens.primary : tokens.surface2,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                         color: selected ? tokens.primary : tokens.borderColor,
                         width: selected ? 1.5 : 1),
@@ -628,7 +628,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: selected ? tokens.primary : tokens.surface2,
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius: BorderRadius.circular(10),
                               border: Border.all(
                                   color:
                                       selected ? tokens.primary : tokens.borderColor),
@@ -796,7 +796,7 @@ class _DashboardBody extends StatelessWidget {
                     horizontal: AppSpacing.md, vertical: 7),
                 decoration: BoxDecoration(
                   color: tokens.surface1,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: tokens.borderColor),
                 ),
                 child: Row(
@@ -1738,7 +1738,7 @@ class _NeedsYouSection extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: tokens.textSecondary)),
           const SizedBox(width: AppSpacing.sm),
           InkWell(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(10),
             onTap: () async {
               await context.push(AppRoutes.financePendingPayments);
               onReturn();
@@ -2120,7 +2120,7 @@ class _WeekBarsCard extends StatelessWidget {
                               color: lit
                                   ? tokens.primary
                                   : Color.lerp(low, tokens.primary, f),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(10),
                               boxShadow: lit
                                   ? [
                                       BoxShadow(
@@ -3063,7 +3063,7 @@ class _SelectorChip extends StatelessWidget {
     final tokens = context.tokens;
     return Material(
       color: tokens.surface1,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(10),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onSelect,
@@ -3073,7 +3073,7 @@ class _SelectorChip extends StatelessWidget {
               horizontal: dense ? AppSpacing.md : AppSpacing.lg),
           decoration: BoxDecoration(
             border: Border.all(color: tokens.borderColor),
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

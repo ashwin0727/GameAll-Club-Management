@@ -13,6 +13,7 @@ import '../../shared/widgets/picker_chip.dart';
 import '../../shared/widgets/states.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../authentication/session_controller.dart';
+import 'access_summary.dart';
 import 'staff_common.dart';
 import 'staff_credentials_card.dart';
 import '../../shared/widgets/smooth_switcher.dart';
@@ -26,12 +27,11 @@ class StaffDetailsScreen extends ConsumerStatefulWidget {
 }
 
 class _StaffDetailsScreenState extends ConsumerState<StaffDetailsScreen> {
-  static const _tabs = ['Overview', 'Access & Permissions', 'Activity', 'Notes'];
+  static const _tabs = ['Overview', 'Access', 'Activity', 'Notes'];
   int _tab = 0;
 
   StaffDetail? _detail;
   List<RoleRow> _roles = const [];
-  List<Permission> _catalog = const [];
   bool _loading = true;
   bool _busy = false;
   String? _error;
@@ -63,14 +63,12 @@ class _StaffDetailsScreenState extends ConsumerState<StaffDetailsScreen> {
       final results = await Future.wait([
         repo.getStaff(fid, widget.userId),
         repo.listRoles(fid),
-        repo.listPermissions(),
       ]);
       if (!mounted) return;
       final d = results[0] as StaffDetail;
       setState(() {
         _detail = d;
         _roles = results[1] as List<RoleRow>;
-        _catalog = results[2] as List<Permission>;
         _notesController.text = d.notes ?? '';
         _loading = false;
       });
@@ -270,27 +268,7 @@ class _StaffDetailsScreenState extends ConsumerState<StaffDetailsScreen> {
               ),
             ),
           ] else if (_tab == 1) ...[
-            for (final mod in _catalog.map((p) => p.module).toSet())
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(mod, style: AppTypography.caption(context)),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final p in _catalog.where((p) => p.module == mod && held.contains(p.key)))
-                          StatusBadge(label: p.label, tone: p.isDangerous ? StatusTone.warning : StatusTone.neutral),
-                        if (!_catalog.any((p) => p.module == mod && held.contains(p.key)))
-                          Text('No Access', style: AppTypography.caption(context)),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+            AccessSummary(held: held, isOwner: d.baseRole == 'owner'),
           ] else if (_tab == 2) ...[
             if (d.recentActivity.isEmpty)
               Text('No recorded activity yet.', style: AppTypography.secondary(context))

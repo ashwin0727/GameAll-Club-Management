@@ -58,7 +58,7 @@ class Heatmap extends StatelessWidget {
                 ? tokens.surface2
                 : Color.alphaBlend(
                     tokens.primary.withValues(alpha: 0.06 + (pct / 100) * 0.82), tokens.surface1),
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.circular(10),
           ),
           child: pct == null || pct == 0
               ? null

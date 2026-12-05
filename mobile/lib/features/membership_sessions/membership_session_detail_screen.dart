@@ -290,7 +290,7 @@ class _MembershipSessionDetailScreenState extends ConsumerState<MembershipSessio
                     Expanded(
                       child: Material(
                         color: tokens.surface2,
-                        shape: StadiumBorder(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10)),
                             side: BorderSide(color: tokens.borderColor)),
                         clipBehavior: Clip.antiAlias,
                         child: InkWell(

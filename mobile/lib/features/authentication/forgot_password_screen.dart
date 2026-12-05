@@ -211,10 +211,10 @@ class _BackSquare extends StatelessWidget {
       label: 'Back',
       child: Material(
         color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE5E1EF))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xFFE5E1EF))),
         child: InkWell(
           key: const ValueKey('forgot-back'),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(10),
           onTap: onTap,
           child: const SizedBox(height: 48, width: 48, child: Icon(Icons.arrow_back_rounded, size: 24, color: Color(0xFF171717))),
         ),

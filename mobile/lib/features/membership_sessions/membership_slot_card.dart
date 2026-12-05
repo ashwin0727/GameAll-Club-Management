@@ -342,7 +342,7 @@ class _SlotAction extends StatelessWidget {
               horizontal: AppSpacing.md, vertical: 9),
           decoration: BoxDecoration(
             color: solid ? t.accentSolid(accent!) : t.surface2,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
+            borderRadius: BorderRadius.circular(10),
             border: solid ? null : Border.all(color: t.borderColor),
           ),
           child: Text(

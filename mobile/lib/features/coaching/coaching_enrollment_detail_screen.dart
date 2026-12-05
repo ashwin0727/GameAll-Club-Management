@@ -11,6 +11,7 @@ import '../../data/models/coaching.dart';
 import '../../data/repositories/repository_providers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_stat_strip.dart';
 import '../../shared/widgets/misc.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/states.dart';
@@ -177,22 +178,14 @@ class _CoachingEnrollmentDetailScreenState extends ConsumerState<CoachingEnrollm
           if (e.status == EnrollmentStatus.cancelled && e.cancelReason != null)
             Text('Cancelled: ${e.cancelReason}', style: AppTypography.caption(context)),
           const SizedBox(height: AppSpacing.md),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: AppSpacing.sm,
-            crossAxisSpacing: AppSpacing.sm,
-            childAspectRatio: 2.4,
-            children: [
-              if (!coach) ...[
-                CoachingKpi(label: 'Fee', value: e.isMembershipIncluded ? 'Included' : coachMoney(e.priceMinor)),
-                CoachingKpi(label: 'Paid', value: coachMoney(e.paidMinor)),
-                CoachingKpi(label: 'Outstanding', value: coachMoney(e.outstandingMinor)),
-              ],
-              CoachingKpi(label: 'Sessions', value: e.sessionsTotal != null ? '${e.sessionsTotal}' : '-'),
+          AppStatStrip(items: [
+            if (!coach) ...[
+              AppStatItem(label: 'Fee', value: e.isMembershipIncluded ? 'Included' : coachMoney(e.priceMinor)),
+              AppStatItem(label: 'Paid', value: coachMoney(e.paidMinor)),
+              AppStatItem(label: 'Outstanding', value: coachMoney(e.outstandingMinor)),
             ],
-          ),
+            AppStatItem(label: 'Sessions', value: e.sessionsTotal != null ? '${e.sessionsTotal}' : '-'),
+          ]),
           const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.sm,
@@ -506,20 +499,7 @@ class _CoachingEnrollmentDetailSkeleton extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: AppSpacing.sm,
-          crossAxisSpacing: AppSpacing.sm,
-          childAspectRatio: 2.4,
-          children: const [
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-            SkeletonStatTile(),
-          ],
-        ),
+        const AppStatStripSkeleton(count: 4),
         const SizedBox(height: AppSpacing.md),
         const SkeletonChipRow(count: 4),
         const SizedBox(height: AppSpacing.md),

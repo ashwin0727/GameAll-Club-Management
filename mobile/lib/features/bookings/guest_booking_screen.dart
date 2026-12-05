@@ -687,7 +687,7 @@ class _GuestBookingScreenState extends ConsumerState<GuestBookingScreen> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: t.accentSolid(t.violet),
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(icon, size: 16, color: t.onAccent(t.violet)),
               ),
@@ -1607,7 +1607,7 @@ class _GhostButton extends StatelessWidget {
     final t = context.tokens;
     return Material(
       color: t.surface1,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
+      borderRadius: BorderRadius.circular(10),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -1617,7 +1617,7 @@ class _GhostButton extends StatelessWidget {
               const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: t.borderColor),
           ),
           child: Text(label,

@@ -201,14 +201,14 @@ class _TourOverlayState extends State<TourOverlay> with TickerProviderStateMixin
                         if (_index > 0)
                           OutlinedButton(
                             key: const ValueKey('tour-back'),
-                            style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, shape: const StadiumBorder()),
+                            style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10)))),
                             onPressed: () => _goTo(_index - 1),
                             child: const Text('Back'),
                           ),
                         const SizedBox(width: 8),
                         FilledButton(
                           key: const ValueKey('tour-next'),
-                          style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, shape: const StadiumBorder()),
+                          style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10)))),
                           onPressed: () => _isLast ? _close(TourCloseReason.done) : _goTo(_index + 1),
                           child: Text(_isLast ? (many ? 'Done' : 'Got it') : 'Next'),
                         ),

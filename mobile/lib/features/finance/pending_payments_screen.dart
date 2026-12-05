@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/access/access.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -351,7 +352,9 @@ class _PendingPaymentsScreenState extends ConsumerState<PendingPaymentsScreen> {
                                 const EdgeInsets.only(bottom: AppSpacing.sm),
                             child: _ObligationCard(
                                 obligation: o,
-                                onRecord: () => _openRecord(o)),
+                                onRecord: ref.watch(sessionControllerProvider).canEditPage(accessPageFinancePayments)
+                                    ? () => _openRecord(o)
+                                    : null),
                           ),
                         if (_totalCount > 0) ...[
                           const SizedBox(height: AppSpacing.md),
@@ -580,7 +583,7 @@ class _FilterButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: active ? fill : tokens.borderColor),
         ),
         child: Icon(Icons.tune_rounded, size: 20, color: fg),
@@ -614,7 +617,7 @@ class _ChoiceChip extends StatelessWidget {
             const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 9),
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: selected ? fill : tokens.borderColor),
         ),
         child: Row(
@@ -643,7 +646,7 @@ class _ObligationCard extends StatelessWidget {
   const _ObligationCard({required this.obligation, required this.onRecord});
 
   final PaymentObligation obligation;
-  final VoidCallback onRecord;
+  final VoidCallback? onRecord;
 
   static String _initials(String name) {
     final parts =
@@ -782,8 +785,9 @@ class _ObligationCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              GestureDetector(
+              if (onRecord != null) const SizedBox(width: AppSpacing.sm),
+              // Recording a payment is an Edit action: a View-only role sees the dues but not the button.
+              if (onRecord != null) GestureDetector(
                 onTap: onRecord,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -792,7 +796,7 @@ class _ObligationCard extends StatelessWidget {
                     color: o.isSettled
                         ? tokens.surface2
                         : tokens.accentSolid(tokens.primary),
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderRadius: BorderRadius.circular(10),
                     border: o.isSettled
                         ? Border.all(color: tokens.borderColor)
                         : null,

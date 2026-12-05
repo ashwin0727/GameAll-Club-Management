@@ -244,12 +244,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       final logout = Pressable(
         key: const ValueKey('profile-logout'),
         onTap: _logout,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(4),
         child: Container(
           height: 52,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(
               color: AppColors.danger.withValues(alpha: 0.8),
               width: 1.5,
@@ -451,7 +451,7 @@ class _HeaderCard extends StatelessWidget {
               child: Pressable(
                 key: const ValueKey('profile-photo-button'),
                 onTap: uploading ? null : onPhoto,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(4),
                 child: Container(
                   width: 32,
                   height: 32,
@@ -557,11 +557,11 @@ class _HeaderCard extends StatelessWidget {
       child: Pressable(
         key: ValueKey(key),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(4),
         child: Container(
           height: 44,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(
               color: p.isDark ? const Color(0xFF3A4A78) : p.border,
             ),
@@ -642,7 +642,7 @@ class _HeaderSkeletonState extends State<_HeaderSkeleton> with SingleTickerProvi
     Widget bar(double w, double h) => Container(
       width: w,
       height: h,
-      decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(4)),
     );
     return ProfilePanel(
       child: FadeTransition(
@@ -674,9 +674,9 @@ class _HeaderSkeletonState extends State<_HeaderSkeleton> with SingleTickerProvi
             const SizedBox(height: 18),
             Row(
               children: [
-                Expanded(child: Container(height: 48, decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(24)))),
+                Expanded(child: Container(height: 48, decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(4)))),
                 const SizedBox(width: 12),
-                Expanded(child: Container(height: 48, decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(24)))),
+                Expanded(child: Container(height: 48, decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(4)))),
               ],
             ),
           ],
@@ -717,7 +717,7 @@ class _StatsCard extends StatelessWidget {
           child: Pressable(
             key: ValueKey(key),
             onTap: () => onTap(route),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(4),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(

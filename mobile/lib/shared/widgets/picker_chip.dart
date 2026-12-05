@@ -33,7 +33,7 @@ class PickerChip extends StatelessWidget {
     final tokens = context.tokens;
     return InkWell(
       onTap: onSelect,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
         constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),

@@ -56,7 +56,7 @@ class PreferencesPage extends ConsumerWidget {
               duration: const Duration(milliseconds: 160),
               padding: const EdgeInsets.symmetric(vertical: 14),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(4),
                 gradient: on
                     ? const LinearGradient(
                         colors: [Color(0xFF9B5CFF), Color(0xFF5B5BE8)],

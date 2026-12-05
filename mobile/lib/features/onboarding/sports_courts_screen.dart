@@ -503,7 +503,7 @@ class _SportsCourtsScreenState extends ConsumerState<SportsCourtsScreen> {
           height: 92,
           decoration: BoxDecoration(
             color: on ? SetupColors.activeBg : SetupColors.background,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: on ? SetupColors.primary : SetupColors.border, width: on ? 1.5 : 1),
           ),
           child: child,
@@ -539,7 +539,7 @@ class _SportsCourtsScreenState extends ConsumerState<SportsCourtsScreen> {
               child: Container(
                 height: 18,
                 width: 18,
-                decoration: BoxDecoration(color: on ? SetupColors.primary : SetupColors.background, borderRadius: BorderRadius.circular(5), border: Border.all(color: on ? SetupColors.primary : SetupColors.border)),
+                decoration: BoxDecoration(color: on ? SetupColors.primary : SetupColors.background, borderRadius: BorderRadius.circular(10), border: Border.all(color: on ? SetupColors.primary : SetupColors.border)),
                 child: on ? const Icon(Icons.check, size: 13, color: Colors.white) : null,
               ),
             ),
@@ -597,7 +597,7 @@ class _SportsCourtsScreenState extends ConsumerState<SportsCourtsScreen> {
                         onTap: _startAdd,
                         child: Container(
                           height: 92,
-                          decoration: BoxDecoration(color: const Color(0xFFF8F4FF), borderRadius: BorderRadius.circular(12), border: Border.all(color: SetupColors.primary.withValues(alpha: 0.55))),
+                          decoration: BoxDecoration(color: const Color(0xFFF8F4FF), borderRadius: BorderRadius.circular(10), border: Border.all(color: SetupColors.primary.withValues(alpha: 0.55))),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -676,7 +676,7 @@ class _SportsCourtsScreenState extends ConsumerState<SportsCourtsScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: SetupColors.border)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: SetupColors.border)),
               child: Text('Select at least one sport above to add its courts.', textAlign: TextAlign.center, style: setupText(size: 13, color: SetupColors.secondary)),
             )
           else ...[
@@ -802,7 +802,7 @@ class _SportsCourtsScreenState extends ConsumerState<SportsCourtsScreen> {
                         width: 18,
                         decoration: BoxDecoration(
                           color: court.amenities.contains(a.value) ? SetupColors.primary : Colors.transparent,
-                          borderRadius: BorderRadius.circular(5),
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: court.amenities.contains(a.value) ? SetupColors.primary : SetupColors.border, width: 1.5),
                         ),
                         child: court.amenities.contains(a.value) ? const Icon(Icons.check, size: 13, color: Colors.white) : null,
@@ -825,7 +825,7 @@ class _SportsCourtsScreenState extends ConsumerState<SportsCourtsScreen> {
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFFF8F4FF), borderRadius: BorderRadius.circular(12), border: Border.all(color: SetupColors.primary.withValues(alpha: 0.3))),
+      decoration: BoxDecoration(color: const Color(0xFFF8F4FF), borderRadius: BorderRadius.circular(10), border: Border.all(color: SetupColors.primary.withValues(alpha: 0.3))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -865,7 +865,7 @@ class _SportsCourtsScreenState extends ConsumerState<SportsCourtsScreen> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: SetupColors.border)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: SetupColors.border)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -911,7 +911,7 @@ class _SportsCourtsScreenState extends ConsumerState<SportsCourtsScreen> {
                 key: ValueKey('preview-${r.court.id}'),
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: SetupColors.mutedFill, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: SetupColors.mutedFill, borderRadius: BorderRadius.circular(10)),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

@@ -506,7 +506,7 @@ class _PaymentProgressPageState extends ConsumerState<PaymentProgressPage>
                       Container(
                         padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(4),
                           border: Border.all(
                             color: p.isDark
                                 ? const Color(0xFF2E3B63)
@@ -585,7 +585,7 @@ class _PaymentProgressPageState extends ConsumerState<PaymentProgressPage>
                               key: const ValueKey('pay-summary'),
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(4),
                                 color: p.isDark
                                     ? const Color(0xFF111A35)
                                     : p.elevated,
@@ -650,7 +650,7 @@ class _PaymentProgressPageState extends ConsumerState<PaymentProgressPage>
                                 key: const ValueKey('pay-note'),
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(4),
                                   color: AppColors.warning.withValues(
                                     alpha: 0.12,
                                   ),

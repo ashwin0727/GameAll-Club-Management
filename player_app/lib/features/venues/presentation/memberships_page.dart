@@ -338,12 +338,12 @@ class _Header extends StatelessWidget {
               ),
             ),
           ),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(4),
           child: Container(
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(4),
               border: Border.all(color: p.border),
               color: p.surface,
             ),
@@ -434,7 +434,7 @@ class MembershipFiltersPanel extends ConsumerWidget {
       child: Pressable(
         key: key,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(4),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),
           child: Row(
@@ -509,7 +509,7 @@ class MembershipFiltersPanel extends ConsumerWidget {
             Pressable(
               key: const ValueKey('clear-filters'),
               onTap: f.activeCount == 0 ? null : ctl.clear,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(4),
               child: Padding(
                 padding: const EdgeInsets.all(4),
                 child: Text(
@@ -542,7 +542,7 @@ class MembershipFiltersPanel extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(color: p.border),
             color: p.isDark ? p.background.withValues(alpha: 0.5) : p.elevated,
           ),
@@ -592,12 +592,12 @@ class MembershipFiltersPanel extends ConsumerWidget {
         Pressable(
           key: const ValueKey('apply-filters'),
           onTap: onApply,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(4),
           child: Container(
             height: 52,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(4),
               gradient: const LinearGradient(
                 colors: [Color(0xFF9B5CFF), Color(0xFF3D7BFF)],
               ),
@@ -634,7 +634,7 @@ class MembershipFiltersPanel extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(color: p.border),
         color: p.surface.withValues(alpha: p.isDark ? 0.55 : 1),
       ),
@@ -800,7 +800,7 @@ class MembershipVenueCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final radius = BorderRadius.circular(16);
+    final radius = BorderRadius.circular(4);
     final main = venue.sports.isEmpty ? null : venue.sports.first;
     final photo = venue.heroImageUrl;
 
@@ -916,13 +916,13 @@ class MembershipVenueCard extends StatelessWidget {
     final button = Pressable(
       key: ValueKey('view-plans-${venue.id}'),
       onTap: onOpen,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(4),
       child: Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 18),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(4),
           gradient: const LinearGradient(
             colors: [Color(0xFF9B5CFF), Color(0xFF5B6CFF)],
           ),
@@ -967,7 +967,7 @@ class MembershipVenueCard extends StatelessWidget {
                   width: 172,
                   height: 128,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(4),
                     child: image,
                   ),
                 ),
@@ -1065,7 +1065,7 @@ class _PlanTiles extends StatelessWidget {
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(4),
           color: best
               ? const Color(0xFF7C5CFF)
                     .withValues(alpha: p.isDark ? 0.22 : 0.12)

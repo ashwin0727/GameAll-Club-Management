@@ -118,7 +118,7 @@ class _PaymentSuccessPageState extends ConsumerState<PaymentSuccessPage> {
           key: key,
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(
               color: p.isDark ? const Color(0xFF2E3B63) : p.border,
             ),

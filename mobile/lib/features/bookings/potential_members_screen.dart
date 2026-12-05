@@ -389,7 +389,7 @@ class _PotentialMembersScreenState extends ConsumerState<PotentialMembersScreen>
 
   Widget _action(IconData icon, String label, VoidCallback onTap, Color color) => InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
           child: Row(

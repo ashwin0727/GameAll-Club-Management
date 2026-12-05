@@ -931,7 +931,7 @@ class _AddMemberWizardScreenState extends ConsumerState<AddMemberWizardScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: s.daysOfWeek.contains(day) ? tokens.primary : tokens.surface2,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           planDayAbbr[day],

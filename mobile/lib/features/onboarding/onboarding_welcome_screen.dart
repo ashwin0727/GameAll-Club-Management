@@ -56,7 +56,7 @@ class OnboardingWelcomeScreen extends ConsumerWidget {
                       Container(
                         height: 28,
                         width: 28,
-                        decoration: BoxDecoration(color: SetupColors.activeBg, borderRadius: BorderRadius.circular(8)),
+                        decoration: BoxDecoration(color: SetupColors.activeBg, borderRadius: BorderRadius.circular(10)),
                         child: const Icon(Icons.check, size: 16, color: SetupColors.primary),
                       ),
                       const SizedBox(width: 14),

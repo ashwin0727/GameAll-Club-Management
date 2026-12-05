@@ -28,7 +28,7 @@ class LocationActionButton extends ConsumerWidget {
         child: Pressable(
           key: const ValueKey('discover-city'),
           onTap: () => showCityPicker(context, ref),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(4),
           child: Container(
             width: 40,
             height: 40,
@@ -112,7 +112,7 @@ class SportChipsRow extends StatelessWidget {
           child: Pressable(
             key: ValueKey(sport == null ? 'sport-chip-all' : 'sport-chip-$sport'),
             onTap: () => onSelect(on && sport != null ? null : sport),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(4),
             child: SizedBox(
               width: 68,
               child: Column(
@@ -123,7 +123,7 @@ class SportChipsRow extends StatelessWidget {
                     width: 50,
                     height: 50,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(4),
                       gradient: on
                           ? const LinearGradient(
                               begin: Alignment.topLeft,
@@ -220,7 +220,7 @@ class CompactSearchField extends StatelessWidget {
       padding: const EdgeInsets.only(left: 12, right: 4),
       decoration: BoxDecoration(
         color: p.isDark ? const Color(0xFF0E1630) : p.elevated,
-        borderRadius: BorderRadius.circular(21),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(
           color: p.isDark ? const Color(0xFF263552) : p.border,
         ),

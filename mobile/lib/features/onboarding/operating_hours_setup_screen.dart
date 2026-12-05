@@ -475,7 +475,7 @@ class _OperatingHoursSetupScreenState extends ConsumerState<OperatingHoursSetupS
         behavior: HitTestBehavior.opaque,
         child: Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: on ? SetupColors.activeBg : SetupColors.background, borderRadius: BorderRadius.circular(14), border: Border.all(color: on ? SetupColors.primary : SetupColors.border, width: on ? 1.5 : 1)),
+          decoration: BoxDecoration(color: on ? SetupColors.activeBg : SetupColors.background, borderRadius: BorderRadius.circular(10), border: Border.all(color: on ? SetupColors.primary : SetupColors.border, width: on ? 1.5 : 1)),
           child: Row(
             children: [
               Icon(icon, size: 30, color: SetupColors.text),
@@ -539,7 +539,7 @@ class _OperatingHoursSetupScreenState extends ConsumerState<OperatingHoursSetupS
                   Container(
                     height: 18,
                     width: 18,
-                    decoration: BoxDecoration(color: selected.contains(d) ? SetupColors.primary : Colors.transparent, borderRadius: BorderRadius.circular(5), border: Border.all(color: selected.contains(d) ? SetupColors.primary : SetupColors.border, width: 1.5)),
+                    decoration: BoxDecoration(color: selected.contains(d) ? SetupColors.primary : Colors.transparent, borderRadius: BorderRadius.circular(10), border: Border.all(color: selected.contains(d) ? SetupColors.primary : SetupColors.border, width: 1.5)),
                     child: selected.contains(d) ? const Icon(Icons.check, size: 13, color: Colors.white) : null,
                   ),
                   const SizedBox(width: 8),
@@ -595,7 +595,7 @@ class _OperatingHoursSetupScreenState extends ConsumerState<OperatingHoursSetupS
           const SizedBox(height: 8),
           InkWell(
             key: const ValueKey('std-24h'),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
             onTap: () => setState(() {
               _standard.is24Hours = !_standard.is24Hours;
               _clearProblems();
@@ -668,7 +668,7 @@ class _OperatingHoursSetupScreenState extends ConsumerState<OperatingHoursSetupS
               key: ValueKey('custom-${p.dayOfWeek}'),
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: SetupColors.border)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: SetupColors.border)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -687,7 +687,7 @@ class _OperatingHoursSetupScreenState extends ConsumerState<OperatingHoursSetupS
                             Container(
                               height: 22,
                               width: 22,
-                              decoration: BoxDecoration(color: p.isOpen ? SetupColors.primary : Colors.transparent, borderRadius: BorderRadius.circular(6), border: Border.all(color: p.isOpen ? SetupColors.primary : SetupColors.border, width: 1.6)),
+                              decoration: BoxDecoration(color: p.isOpen ? SetupColors.primary : Colors.transparent, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.isOpen ? SetupColors.primary : SetupColors.border, width: 1.6)),
                               child: p.isOpen ? const Icon(Icons.check, size: 15, color: Colors.white) : null,
                             ),
                             const SizedBox(width: 10),
@@ -800,7 +800,7 @@ class _OperatingHoursSetupScreenState extends ConsumerState<OperatingHoursSetupS
                         const SizedBox(height: 4),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(color: const Color(0xFFEDE7FF), borderRadius: BorderRadius.circular(6)),
+                          decoration: BoxDecoration(color: const Color(0xFFEDE7FF), borderRadius: BorderRadius.circular(10)),
                           child: Text(c.name, style: setupText(size: 12, weight: FontWeight.w600, color: SetupColors.primary)),
                         ),
                       ],
@@ -1055,7 +1055,7 @@ class _OperatingHoursSetupScreenState extends ConsumerState<OperatingHoursSetupS
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: SetupColors.border)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: SetupColors.border)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
