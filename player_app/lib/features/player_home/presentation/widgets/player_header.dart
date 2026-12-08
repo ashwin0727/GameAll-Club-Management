@@ -72,7 +72,7 @@ class NotificationBell extends StatelessWidget {
                           : EdgeInsets.zero,
                       decoration: BoxDecoration(
                         color: AppColors.danger,
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: p.background, width: 1.5),
                       ),
                       child: unread > 9

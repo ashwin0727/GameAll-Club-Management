@@ -185,7 +185,7 @@ class _Hero extends StatelessWidget {
                   ),
                   Pressable(
                     onTap: () => onNavigate(AppRoutes.howItWorks),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(10),
                     child: Padding(
                       padding: const EdgeInsets.all(4),
                       child: Row(

@@ -174,7 +174,7 @@ class _CourtsSection extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           color: c.withValues(alpha: p.isDark ? 0.18 : 0.10),
           border: Border.all(color: c.withValues(alpha: 0.45)),
         ),
@@ -221,7 +221,7 @@ class _CourtsSection extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: p.border),
                 color: p.surface.withValues(alpha: p.isDark ? 0.6 : 1),
               ),
@@ -282,7 +282,7 @@ class _Chips extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           color: color.withValues(alpha: p.isDark ? 0.18 : 0.12),
           border: Border.all(color: color.withValues(alpha: 0.6)),
         ),
@@ -316,7 +316,7 @@ class _Chips extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(color: p.border),
             ),
             child: Text(
@@ -436,12 +436,12 @@ class _WideBody extends ConsumerWidget {
     }) => Pressable(
       key: key,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
         height: 52,
         padding: const EdgeInsets.symmetric(horizontal: 18),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: (color ?? p.highlight).withValues(alpha: 0.7),
           ),
@@ -569,7 +569,7 @@ class _WideBody extends ConsumerWidget {
               key: const ValueKey('venue-stats'),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: p.border),
                 color: p.surface.withValues(alpha: p.isDark ? 0.6 : 1),
               ),
@@ -611,14 +611,14 @@ class _WideBody extends ConsumerWidget {
                     Pressable(
                       key: const ValueKey('view-all-facilities'),
                       onTap: () => _showFacilities(context, venue),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(10),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 9,
                         ),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: p.border),
                         ),
                         child: Text(
@@ -801,11 +801,11 @@ class _ExploreCard extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       scale: 0.99,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: color.withValues(alpha: 0.6)),
           gradient: LinearGradient(
             colors: [
@@ -878,7 +878,7 @@ class _ExploreCard extends StatelessWidget {
                           vertical: 12,
                         ),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: p.primaryText.withValues(alpha: 0.35),
                           ),
@@ -956,13 +956,13 @@ class _PhoneBody extends ConsumerWidget {
       child: Pressable(
         key: key,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
           // at least this tall, and taller when larger text needs the room
           constraints: const BoxConstraints(minHeight: 104),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: (color ?? p.highlight).withValues(alpha: 0.55),
             ),
@@ -1148,7 +1148,7 @@ class _PhoneBody extends ConsumerWidget {
                 Pressable(
                   key: const ValueKey('view-all-facilities'),
                   onTap: () => _showFacilities(context, venue),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(10),
                   child: Padding(
                     padding: const EdgeInsets.all(4),
                     child: Text(
@@ -1208,7 +1208,7 @@ class _LocationCard extends ConsumerWidget {
       key: const ValueKey('venue-location'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: p.border),
         color: p.surface.withValues(alpha: p.isDark ? 0.6 : 1),
       ),
@@ -1218,7 +1218,7 @@ class _LocationCard extends ConsumerWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               color: AppColors.blue.withValues(alpha: 0.18),
             ),
             child: Icon(
@@ -1244,12 +1244,12 @@ class _LocationCard extends ConsumerWidget {
               child: Pressable(
                 key: const ValueKey('open-maps'),
                 onTap: () => ref.read(linkOpenerProvider)(Uri.parse(link)),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 child: Container(
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(10),
                     gradient: const LinearGradient(
                       colors: [AppColors.violet, AppColors.blue],
                     ),
@@ -1325,7 +1325,7 @@ class _VenueActionsPageState extends ConsumerState<VenueActionsPage> {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: p.border),
                   color: p.surface.withValues(alpha: 0.6),
                 ),
@@ -1336,13 +1336,13 @@ class _VenueActionsPageState extends ConsumerState<VenueActionsPage> {
                         child: Pressable(
                           key: ValueKey('tab-${t.$1}'),
                           onTap: () => setState(() => _tab = t.$2),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(10),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
                             height: 40,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(10),
                               gradient: _tab == t.$2
                                   ? const LinearGradient(
                                       colors: [
@@ -1440,7 +1440,7 @@ class _OfferList extends ConsumerWidget {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(color: p.border),
               color: p.surface.withValues(alpha: p.isDark ? 0.7 : 1),
             ),
@@ -1571,7 +1571,7 @@ class VenueOverview extends ConsumerWidget {
             key: const ValueKey('venue-stats'),
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(color: p.border),
               color: p.surface.withValues(alpha: p.isDark ? 0.6 : 1),
             ),
@@ -1610,14 +1610,14 @@ class VenueOverview extends ConsumerWidget {
                   Pressable(
                     key: const ValueKey('view-all-facilities'),
                     onTap: () => _showFacilities(context, venue),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(10),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 9,
                       ),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: p.border),
                       ),
                       child: Text(
@@ -1724,7 +1724,7 @@ class VenueOverview extends ConsumerWidget {
               Pressable(
                 key: const ValueKey('view-all-facilities'),
                 onTap: () => _showFacilities(context, venue),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 child: Padding(
                   padding: const EdgeInsets.all(4),
                   child: Text(

@@ -112,11 +112,11 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
                   child: Material(
                     color: p.isDark ? const Color(0xFF14213F) : p.surface,
                     elevation: 8,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(10),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: accent.withValues(alpha: 0.6)),
                       ),
                       child: Row(

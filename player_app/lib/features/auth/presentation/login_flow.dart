@@ -216,7 +216,7 @@ class _LoginFlowState extends ConsumerState<LoginFlow> {
     return Container(
       decoration: BoxDecoration(
         color: p.surface,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: p.border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -242,7 +242,7 @@ class _LoginFlowState extends ConsumerState<LoginFlow> {
                     child: Pressable(
                       key: const ValueKey('login-close'),
                       onTap: () => Navigator.of(context).pop(false),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(10),
                       child: Padding(
                         padding: const EdgeInsets.all(10),
                         child: Icon(
@@ -444,7 +444,7 @@ class _LoginFlowState extends ConsumerState<LoginFlow> {
                       _step = _Step.phone;
                       _error = null;
                     }),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Text(
@@ -464,7 +464,7 @@ class _LoginFlowState extends ConsumerState<LoginFlow> {
               Pressable(
                 key: const ValueKey('login-resend'),
                 onTap: _busy ? null : _resend,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Text(
@@ -593,7 +593,7 @@ class _LoginFlowState extends ConsumerState<LoginFlow> {
     alignment: Alignment.centerLeft,
     decoration: BoxDecoration(
       color: p.isDark ? p.background.withValues(alpha: 0.5) : p.elevated,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(10),
       border: Border.all(color: p.border),
     ),
     child: child,

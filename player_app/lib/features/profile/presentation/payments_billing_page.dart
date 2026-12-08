@@ -114,7 +114,7 @@ class _PaymentsBillingPageState extends ConsumerState<PaymentsBillingPage> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 color: tone.withValues(alpha: 0.14),
               ),
               child: Icon(
@@ -184,7 +184,7 @@ class _PaymentsBillingPageState extends ConsumerState<PaymentsBillingPage> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(10),
                     color: tone.withValues(alpha: 0.16),
                   ),
                   child: Text(

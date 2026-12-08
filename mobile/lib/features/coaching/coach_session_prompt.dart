@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/errors/app_exception.dart';
+import '../../core/routing/app_router.dart';
+import '../../core/routing/app_routes.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../data/models/coaching.dart';
 import '../../data/repositories/repository_providers.dart';
@@ -32,18 +35,36 @@ class _CoachSessionGateState extends ConsumerState<CoachSessionGate> with Widget
   String? _busyId;
   String? _error;
   String? _loadedFor;
+  String _path = '';
+  GoRouterDelegate? _delegate;
+
+  void _onRoute() {
+    final path = _delegate?.currentConfiguration.uri.path ?? '';
+    if (path == _path) return;
+    final enteredCoaching = !_path.startsWith(AppRoutes.coaching) && path.startsWith(AppRoutes.coaching);
+    if (mounted) setState(() => _path = path);
+    if (enteredCoaching) _load();
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(const Duration(minutes: 1), (_) => _load());
+    _delegate = ref.read(appRouterProvider).routerDelegate..addListener(_onRoute);
+    _path = _delegate!.currentConfiguration.uri.path;
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      // Only worth asking where the prompt can show, with the app in front (entering Coaching or coming back asks at once).
+      final life = WidgetsBinding.instance.lifecycleState;
+      if (!_path.startsWith(AppRoutes.coaching) || (life != null && life != AppLifecycleState.resumed)) return;
+      _load();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _delegate?.removeListener(_onRoute);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -62,7 +83,7 @@ class _CoachSessionGateState extends ConsumerState<CoachSessionGate> with Widget
     }
     try {
       final rows = await ref.read(coachingRepositoryProvider).listCoachPendingSessions(fid);
-      if (mounted) setState(() => _pending = rows);
+      if (mounted) setState(() => _pending = rows.where((s) => s.enrolledCount > 0).toList());
     } catch (_) {
       // best-effort: if the list can't be read, nothing is blocked
     }
@@ -93,7 +114,8 @@ class _CoachSessionGateState extends ConsumerState<CoachSessionGate> with Widget
       }
     });
     final coach = ref.watch(sessionControllerProvider.select((s) => s.coachLogin));
-    final show = coach && _pending.isNotEmpty;
+    // Only once the coach is inside Coaching (their home), not over the first screen the app opens on.
+    final show = coach && _pending.isNotEmpty && _path.startsWith(AppRoutes.coaching);
     CoachSessionGate.showing.value = show;
     return Stack(
       children: [
@@ -107,10 +129,11 @@ class _CoachSessionGateState extends ConsumerState<CoachSessionGate> with Widget
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 440),
                     child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      padding: const EdgeInsets.all(AppSpacing.md),
                       child: Card(
+                        margin: EdgeInsets.zero,
                         child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          padding: const EdgeInsets.all(AppSpacing.md),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,19 +164,19 @@ class _CoachSessionGateState extends ConsumerState<CoachSessionGate> with Widget
                                         style: Theme.of(context).textTheme.bodySmall,
                                       ),
                                       const SizedBox(height: AppSpacing.sm),
-                                      Wrap(
-                                        spacing: AppSpacing.sm,
+                                      Row(
                                         children: [
-                                          FilledButton(
+                                          Expanded(child: FilledButton(
                                             key: ValueKey('mark-completed-${s.id}'),
                                             onPressed: _busyId == s.id ? null : () => _mark(s, skipped: false),
                                             child: const Text('Completed'),
-                                          ),
-                                          OutlinedButton(
+                                          )),
+                                          const SizedBox(width: AppSpacing.sm),
+                                          Expanded(child: OutlinedButton(
                                             key: ValueKey('mark-skipped-${s.id}'),
                                             onPressed: _busyId == s.id ? null : () => _mark(s, skipped: true),
                                             child: const Text('Skipped'),
-                                          ),
+                                          )),
                                         ],
                                       ),
                                     ],

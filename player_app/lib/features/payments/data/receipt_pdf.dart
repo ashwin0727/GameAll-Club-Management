@@ -173,7 +173,7 @@ Future<Uint8List> buildReceiptPdf(
     padding: const pw.EdgeInsets.all(14),
     decoration: pw.BoxDecoration(
       border: pw.Border.all(color: line),
-      borderRadius: pw.BorderRadius.circular(4),
+      borderRadius: pw.BorderRadius.circular(10),
     ),
     child: pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -212,7 +212,7 @@ Future<Uint8List> buildReceiptPdf(
             ),
             decoration: pw.BoxDecoration(
               color: PdfColor.fromHex('#0B1230'),
-              borderRadius: pw.BorderRadius.circular(4),
+              borderRadius: pw.BorderRadius.circular(10),
             ),
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -255,7 +255,7 @@ Future<Uint8List> buildReceiptPdf(
                           : PdfColor.fromHex('#FDBA74'),
                       width: 1.4,
                     ),
-                    borderRadius: pw.BorderRadius.circular(4),
+                    borderRadius: pw.BorderRadius.circular(10),
                   ),
                   child: pw.Text(
                     r.isPaid
@@ -280,7 +280,7 @@ Future<Uint8List> buildReceiptPdf(
             padding: const pw.EdgeInsets.all(16),
             decoration: pw.BoxDecoration(
               color: PdfColor.fromHex('#F3EFFE'),
-              borderRadius: pw.BorderRadius.circular(4),
+              borderRadius: pw.BorderRadius.circular(10),
             ),
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,

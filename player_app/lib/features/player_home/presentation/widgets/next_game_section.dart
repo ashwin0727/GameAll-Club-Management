@@ -43,7 +43,7 @@ class NextGameSection extends StatelessWidget {
             if (next.kind == NextGameKind.upcoming)
               Pressable(
                 onTap: () => onNavigate(AppRoutes.bookings),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Padding(
@@ -212,7 +212,7 @@ class _StatusChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: AppColors.success.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Text(label, style: AppTextStyles.meta(AppColors.success)),
     );
@@ -232,7 +232,7 @@ class _Thumb extends StatelessWidget {
       child: CorkIcon(color: p.highlight, size: 28),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(10),
       child: SizedBox(
         width: 76,
         height: 76,

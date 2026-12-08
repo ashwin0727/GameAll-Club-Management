@@ -122,7 +122,7 @@ Future<void> showCityPicker(BuildContext context, WidgetRef ref) {
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(24),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         side: BorderSide(color: dialogContext.palette.border),
       ),
       child: ConstrainedBox(

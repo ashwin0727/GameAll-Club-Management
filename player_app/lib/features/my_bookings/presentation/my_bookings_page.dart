@@ -307,7 +307,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
                     _tab = _Tab.completed;
                     _selected = null;
                   }),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(10),
                   child: Padding(
                     padding: const EdgeInsets.all(4),
                     child: Row(
@@ -466,7 +466,7 @@ class _StatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         color: color.withValues(alpha: 0.16),
         border: Border.all(color: color.withValues(alpha: 0.45)),
       ),
@@ -498,7 +498,7 @@ class _Photo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(4),
+    borderRadius: BorderRadius.circular(10),
     child: SizedBox(
       width: width,
       height: height,
@@ -561,11 +561,11 @@ class _BookingCard extends StatelessWidget {
       child: Pressable(
         key: ValueKey('gb-card-${b.id}'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(10),
             color: p.isDark ? const Color(0xFF111A35) : p.elevated,
             border: Border.all(
               color: selected
@@ -739,7 +739,7 @@ class _PastRow extends StatelessWidget {
     return Pressable(
       key: ValueKey('gb-past-${b.id}'),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
@@ -1157,7 +1157,7 @@ class _BookingDetailsPanelState extends ConsumerState<BookingDetailsPanel> {
               key: const ValueKey('gb-d-pay'),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 color: payColor.withValues(alpha: 0.2),
                 border: Border.all(color: payColor.withValues(alpha: 0.5)),
               ),
@@ -1231,13 +1231,13 @@ class _OutlineAction extends StatelessWidget {
     final p = context.palette;
     return Pressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
         height: 48,
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: p.isDark ? const Color(0xFF3A4A80) : p.border,
           ),

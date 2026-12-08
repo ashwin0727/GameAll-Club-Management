@@ -25,7 +25,7 @@ export function CoachSessionPrompt() {
   const load = useCallback(async () => {
     if (!facilityId) return;
     try {
-      setPending(await getCoachingService().listCoachPendingSessions(facilityId));
+      setPending((await getCoachingService().listCoachPendingSessions(facilityId)).filter((s) => s.enrolledCount > 0));
     } catch {
       // the prompt is best-effort: if the list can't be read, nothing is blocked
     }

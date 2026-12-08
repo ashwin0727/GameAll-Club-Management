@@ -8,10 +8,10 @@ class AppDimensions {
   static const double sectionSpacing = 20;
   static const double cardSpacing = 12;
 
-  static const double cardRadius = 4;
-  static const double buttonRadius = 4;
-  static const double searchRadius = 4;
-  static const double chipRadius = 4;
+  static const double cardRadius = 10;
+  static const double buttonRadius = 10;
+  static const double searchRadius = 10;
+  static const double chipRadius = 10;
 
   static const double buttonHeight = 48;
   static const double minTouchTarget = 48;

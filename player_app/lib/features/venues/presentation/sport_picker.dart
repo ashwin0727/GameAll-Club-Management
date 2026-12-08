@@ -46,11 +46,11 @@ class SportPicker extends StatelessWidget {
                   child: Pressable(
                     key: ValueKey('$keyPrefix-$s'),
                     onTap: () => onSelected(s),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(10),
                     child: Container(
                       padding: EdgeInsets.all(on ? 1.5 : 1),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(10),
                         gradient: on
                             ? const LinearGradient(
                                 colors: [Color(0xFF22D3EE), Color(0xFF8B5CF6)],

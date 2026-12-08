@@ -242,13 +242,13 @@ class _PromptCard extends StatelessWidget {
         child: Pressable(
           key: ValueKey('prompt-pay-${payment.kind.name}-${payment.id}'),
           onTap: onPay,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           child: Container(
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 20),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               gradient: LinearGradient(
                 colors: payment.urgent
                     ? const [Color(0xFFFF6B82), Color(0xFFE0457B)]

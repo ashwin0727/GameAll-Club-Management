@@ -473,12 +473,12 @@ class _TopBar extends ConsumerWidget {
       return Pressable(
         key: ValueKey('nav-$label'),
         onTap: () => tab != null ? onSelect(tab) : onNavigate(route!),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(10),
             // the page you are on is a filled blue pill, the others are plain text
             color: selected ? AppColors.blue : Colors.transparent,
           ),
@@ -522,7 +522,7 @@ class _TopBar extends ConsumerWidget {
                 child: Pressable(
                   key: const ValueKey('brand-home'),
                   onTap: () => onSelect(PlayerTab.home),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(10),
                   child: const Padding(
                     padding: EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                     child: GameAllLogo(height: 34),
@@ -568,12 +568,12 @@ class _TopBar extends ConsumerWidget {
                 child: Pressable(
                   key: const ValueKey('location-button'),
                   onTap: () => showCityPicker(context, ref),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(10),
                   child: Container(
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(10),
                       color: p.isDark
                           ? AppColors.darkBackground.withValues(alpha: 0.35)
                           : p.surface,
@@ -673,7 +673,7 @@ class _AccountAvatar extends ConsumerWidget {
         child: Pressable(
           key: const ValueKey('login-button'),
           onTap: onLogin,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           child: circle(
             const Icon(Icons.person_rounded, size: 26, color: Colors.white),
           ),
@@ -687,7 +687,7 @@ class _AccountAvatar extends ConsumerWidget {
       offset: const Offset(0, 52),
       color: p.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         side: BorderSide(color: p.border),
       ),
       onSelected: (v) {

@@ -3,6 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/app_config.dart';
 import '../domain/player_notification.dart';
 
+/// How many messages one list call returns.
+const notificationListLimit = 50;
+
 /// The player's notifications. The Supabase version is the real one (migration 0194); tests supply a fake.
 abstract class NotificationRepository {
   /// Newest first. [unreadOnly] is the bell's list; false also lists the read ones of the last 30 days.
@@ -42,7 +45,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
     try {
       final r = await client.rpc(
         'list_my_notifications',
-        params: {'p_unread_only': unreadOnly, 'p_limit': 50},
+        params: {'p_unread_only': unreadOnly, 'p_limit': notificationListLimit},
       );
       return [
         for (final e in (r as List<dynamic>? ?? const []))

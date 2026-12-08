@@ -539,7 +539,7 @@ class DiscoverSearchRow extends ConsumerWidget {
     final p = context.palette;
     final box = BoxDecoration(
       color: p.isDark ? const Color(0xFF0E1630) : p.elevated,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(10),
       border: Border.all(color: p.isDark ? const Color(0xFF263552) : p.border),
     );
 
@@ -549,7 +549,7 @@ class DiscoverSearchRow extends ConsumerWidget {
       child: Pressable(
         key: const ValueKey('discover-city'),
         onTap: () => showCityPicker(context, ref),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
           height: 56,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -623,13 +623,13 @@ class DiscoverSearchRow extends ConsumerWidget {
             Pressable(
               key: const ValueKey('discover-search-button'),
               onTap: onSearch,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               child: Container(
                 width: 146,
                 height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(10),
                   gradient: const LinearGradient(
                     colors: [Color(0xFF9B5CFF), Color(0xFF3D7BFF)],
                   ),
@@ -656,7 +656,7 @@ class DiscoverSearchRow extends ConsumerWidget {
     final card = Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: const Color(0xFF7C5CFF)
               .withValues(alpha: p.isDark ? 0.45 : 0.30),
@@ -769,7 +769,7 @@ class DiscoverSportDropdown extends ConsumerWidget {
         offset: const Offset(0, 60),
         constraints: const BoxConstraints(minWidth: 220),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           side: BorderSide(color: p.border),
         ),
         onSelected: (s) => onChanged(s.isEmpty ? null : s),
@@ -836,13 +836,13 @@ class DiscoverViewToggle extends ConsumerWidget {
         child: Pressable(
           key: ValueKey('view-${v.name}'),
           onTap: () => onChanged(v),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             width: 40,
             height: 44,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               gradient: on
                   ? const LinearGradient(
                       colors: [AppColors.violet, AppColors.purple],
@@ -862,7 +862,7 @@ class DiscoverViewToggle extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: p.isDark ? const Color(0xFF263552) : p.border,
         ),
@@ -1037,12 +1037,12 @@ class _ResultsHeader extends ConsumerWidget {
         Pressable(
           key: const ValueKey('open-filters'),
           onTap: () => _openFilters(context, ceiling),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           child: Container(
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(color: p.border),
               color: p.surface,
             ),
@@ -1163,7 +1163,7 @@ class FiltersPanel extends ConsumerWidget {
       child: Pressable(
         key: key,
         onTap: () => ctl.update((cur) => change(cur, !value)),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),
           child: Row(
@@ -1240,7 +1240,7 @@ class FiltersPanel extends ConsumerWidget {
             Pressable(
               key: const ValueKey('clear-filters'),
               onTap: f.activeCount == 0 ? null : ctl.clear,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               child: Padding(
                 padding: const EdgeInsets.all(4),
                 child: Text(
@@ -1278,7 +1278,7 @@ class FiltersPanel extends ConsumerWidget {
                   child: Pressable(
                     key: ValueKey(s == null ? 'sport-all' : 'sport-$s'),
                     onTap: () => ctl.update((cur) => cur.copyWith(sport: s)),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(10),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 150),
                       padding: const EdgeInsets.symmetric(
@@ -1286,7 +1286,7 @@ class FiltersPanel extends ConsumerWidget {
                         vertical: 9,
                       ),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: f.sport == s ? AppColors.violet : p.border,
                         ),
@@ -1451,12 +1451,12 @@ class FiltersPanel extends ConsumerWidget {
         Pressable(
           key: const ValueKey('apply-filters'),
           onTap: onApply,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           child: Container(
             height: 52,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               gradient: const LinearGradient(
                 colors: [Color(0xFF9B5CFF), Color(0xFF3D7BFF)],
               ),
@@ -1493,7 +1493,7 @@ class FiltersPanel extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: p.border),
         color: p.surface.withValues(alpha: p.isDark ? 0.55 : 1),
       ),
@@ -1590,7 +1590,7 @@ class DiscoverVenueCard extends ConsumerWidget {
     final logo = venue.logoUrl;
     final main = venue.sports.isEmpty ? null : venue.sports.first;
     final km = ref.watch(venueDistancesProvider).value?[venue.id];
-    final radius = BorderRadius.circular(4);
+    final radius = BorderRadius.circular(10);
 
     // No photo: a picture of the court or pitch for this sport (drawn in code), with the venue's logo as a small badge when it has one.
     final placeholder = Stack(
@@ -1649,7 +1649,7 @@ class DiscoverVenueCard extends ConsumerWidget {
               key: ValueKey('type-${venue.id}'),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 color: Colors.black.withValues(alpha: 0.55),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
               ),
@@ -1672,7 +1672,7 @@ class DiscoverVenueCard extends ConsumerWidget {
               key: ValueKey('heart-${venue.id}'),
               onTap: () =>
                   ref.read(savedVenuesProvider.notifier).toggle(venue.id),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               child: Container(
                 width: 36,
                 height: 36,
@@ -1764,7 +1764,7 @@ class DiscoverVenueCard extends ConsumerWidget {
                 height: 38,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(10),
                   gradient: const LinearGradient(
                     colors: [Color(0xFF9B5CFF), Color(0xFF5B6CFF)],
                   ),
@@ -1842,7 +1842,7 @@ class _TypeChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: p.isDark ? const Color(0xFF3A4A73) : p.border,
         ),

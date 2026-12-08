@@ -28,7 +28,7 @@ Future<String?> showPaymentOptionSheet(
       context: context,
       builder: (ctx) => Dialog(
         backgroundColor: ctx.palette.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: Padding(padding: const EdgeInsets.all(22), child: content),
@@ -89,12 +89,12 @@ class _PaymentOptionPanelState extends State<PaymentOptionPanel> {
       return Pressable(
         key: key,
         onTap: () => setState(() => _picked = value),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: on ? AppColors.violet : p.border,
               width: on ? 2 : 1,
@@ -137,7 +137,7 @@ class _PaymentOptionPanelState extends State<PaymentOptionPanel> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(10),
                               color: AppColors.success.withValues(alpha: 0.16),
                             ),
                             child: Text(

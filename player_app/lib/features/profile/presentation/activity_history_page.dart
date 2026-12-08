@@ -46,7 +46,7 @@ class ActivityHistoryPage extends ConsumerWidget {
             child: InkWell(
               key: ValueKey('ah-$label'),
               onTap: () => _go(context, route),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               child: Column(
                 children: [
                   Icon(icon, color: p.highlight),
@@ -240,7 +240,7 @@ class _BookingLine extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 color: tone.withValues(alpha: 0.16),
               ),
               child: Text(

@@ -26,7 +26,7 @@ class DetailsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: p.isDark ? const Color(0xFF2E3B63) : p.border,
         ),
@@ -107,7 +107,7 @@ class PillTabs extends StatelessWidget {
             child: Pressable(
               key: ValueKey(keyOf(i)),
               onTap: () => onTab(i),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
                 alignment: fit ? Alignment.center : null,
@@ -116,7 +116,7 @@ class PillTabs extends StatelessWidget {
                   vertical: 11,
                 ),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(10),
                   gradient: i == current
                       ? const LinearGradient(
                           colors: [Color(0xFF9B5CFF), Color(0xFF6A4BE0)],
@@ -135,7 +135,7 @@ class PillTabs extends StatelessWidget {
         final row = Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: p.isDark ? const Color(0xFF2E3B63) : p.border,
             ),

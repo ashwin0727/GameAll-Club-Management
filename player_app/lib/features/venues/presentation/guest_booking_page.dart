@@ -316,12 +316,12 @@ class _GuestBookingPageState extends ConsumerState<GuestBookingPage> {
           child: Pressable(
             key: const ValueKey('book-calendar'),
             onTap: _pickFromCalendar,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(10),
             child: Container(
               width: 44,
               height: 58,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: p.border),
                 color: p.isDark ? const Color(0xFF0E1630) : p.elevated,
               ),
@@ -698,7 +698,7 @@ class BookingCrumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
-    borderRadius: BorderRadius.circular(4),
+    borderRadius: BorderRadius.circular(10),
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
       child: Text(
@@ -816,7 +816,7 @@ class _Steps extends StatelessWidget {
           child: Pressable(
             key: const ValueKey('book-calendar'),
             onTap: onCalendar,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(10),
             child: Container(
               width: 52,
               height: 52,
@@ -899,7 +899,7 @@ class _Steps extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(wide ? 22 : 16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: p.border),
         color: p.surface.withValues(alpha: p.isDark ? 0.45 : 1),
       ),
@@ -1021,7 +1021,7 @@ class BookingPill extends StatelessWidget {
       child: ExcludeSemantics(
         child: Pressable(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             constraints: BoxConstraints(minHeight: compact ? 46 : 52),
@@ -1032,7 +1032,7 @@ class BookingPill extends StatelessWidget {
             // only the phone's chip fills its cell; on the web it is as wide as its label
             alignment: compact ? Alignment.center : null,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               gradient: selected
                   ? const LinearGradient(
                       colors: [AppColors.violet, AppColors.purple],
@@ -1107,14 +1107,14 @@ class _DateChip extends StatelessWidget {
       child: ExcludeSemantics(
         child: Pressable(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             width: compact ? null : 92,
             constraints: BoxConstraints(minHeight: compact ? 58 : 62),
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               gradient: selected
                   ? const LinearGradient(
                       colors: [AppColors.violet, AppColors.purple],
@@ -1182,7 +1182,7 @@ class _SlotChip extends StatelessWidget {
       child: ExcludeSemantics(
         child: Pressable(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             constraints: BoxConstraints(
@@ -1193,7 +1193,7 @@ class _SlotChip extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 6),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               gradient: selected
                   ? const LinearGradient(
                       colors: [AppColors.violet, AppColors.purple],
@@ -1301,7 +1301,7 @@ class _Summary extends StatelessWidget {
       key: const ValueKey('booking-summary'),
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.violet.withValues(alpha: 0.6)),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -1465,7 +1465,7 @@ class _PhoneVenueCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: p.border),
         color: p.surface.withValues(alpha: p.isDark ? 0.55 : 1),
       ),
@@ -1474,7 +1474,7 @@ class _PhoneVenueCard extends StatelessWidget {
           Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 child: SizedBox(
                   width: 92,
                   height: 64,
@@ -1564,7 +1564,7 @@ class _PhoneSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: p.border),
         color: p.surface.withValues(alpha: p.isDark ? 0.45 : 1),
       ),
@@ -1689,7 +1689,7 @@ class _PhoneSummary extends StatelessWidget {
         key: const ValueKey('booking-summary'),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: AppColors.violet.withValues(alpha: 0.5)),
           color: p.surface.withValues(alpha: p.isDark ? 0.6 : 1),
         ),
@@ -1702,7 +1702,7 @@ class _PhoneSummary extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(10),
                     color: p.elevated,
                   ),
                   child: Icon(

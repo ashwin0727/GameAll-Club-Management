@@ -41,6 +41,8 @@ class _SetupReviewScreenState extends ConsumerState<SetupReviewScreen> {
 
   Future<void> _check() async {
     if (_checking) return;
+    final life = WidgetsBinding.instance.lifecycleState;
+    if (life != null && life != AppLifecycleState.resumed) return;
     setState(() => _checking = true);
     try {
       await ref.read(sessionControllerProvider.notifier).refresh(); // the router leaves this screen once the status is APPROVED

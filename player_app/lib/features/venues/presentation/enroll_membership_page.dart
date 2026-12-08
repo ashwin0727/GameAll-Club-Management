@@ -501,7 +501,7 @@ class EnrollCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: glow ? AppColors.violet.withValues(alpha: 0.6) : p.border,
         ),
@@ -589,7 +589,7 @@ class EnrollBackButton extends StatelessWidget {
       child: ExcludeSemantics(
         child: Pressable(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           child: Container(
             width: 48,
             height: 48,
@@ -681,7 +681,7 @@ class _SlotGrid extends StatelessWidget {
                     child: Pressable(
                       key: ValueKey('enroll-slot-${s.label}'),
                       onTap: () => onTap(s),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(10),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 160),
                         constraints: const BoxConstraints(minHeight: 48),
@@ -691,7 +691,7 @@ class _SlotGrid extends StatelessWidget {
                         ),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(10),
                           gradient: selected.contains(s.key)
                               ? const LinearGradient(
                                   colors: [AppColors.violet, AppColors.purple],
@@ -798,14 +798,14 @@ class _PlanTile extends StatelessWidget {
           child: Pressable(
             key: ValueKey('enroll-plan-${plan.name}'),
             onTap: full ? null : onTap,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(10),
             child: Opacity(
               opacity: full ? 0.55 : 1,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: selected ? AppColors.purple : p.border,
                     width: selected ? 2 : 1,
@@ -831,7 +831,7 @@ class _PlanTile extends StatelessWidget {
                           width: 46,
                           height: 46,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(10),
                             color: AppColors.violet.withValues(alpha: 0.2),
                           ),
                           child: Icon(_icon, color: AppColors.cyan),
@@ -909,7 +909,7 @@ class EnrollTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(10),
       color: color.withValues(alpha: 0.2),
     ),
     child: Text(
@@ -961,7 +961,7 @@ class _Benefits extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: 14),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(10),
                   color:
                       (slot!.membersNow == 0 && !full
                               ? AppColors.cyan
@@ -1330,7 +1330,7 @@ class _AutoPayCard extends StatelessWidget {
       key: const ValueKey('enroll-autopay'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.violet.withValues(alpha: 0.5)),
         color: AppColors.violet.withValues(alpha: 0.12),
       ),
@@ -1396,7 +1396,7 @@ class _Policy extends StatelessWidget {
       key: const ValueKey('enroll-policy'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: p.border),
         color: p.surface.withValues(alpha: p.isDark ? 0.55 : 1),
       ),
@@ -1406,7 +1406,7 @@ class _Policy extends StatelessWidget {
           Pressable(
             key: const ValueKey('policy-toggle'),
             onTap: onToggle,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(10),
             child: Row(
               children: [
                 Icon(Icons.shield_outlined, size: 24, color: p.primaryText),
@@ -1466,7 +1466,7 @@ class _Existing extends StatelessWidget {
       key: const ValueKey('enroll-existing'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.cyan.withValues(alpha: 0.5)),
         color: AppColors.cyan.withValues(alpha: 0.08),
       ),

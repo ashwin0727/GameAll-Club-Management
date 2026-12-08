@@ -102,7 +102,7 @@ class ProfilePanel extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         color: p.surface,
         border: Border.all(color: p.isDark ? const Color(0xFF2E3B63) : p.border),
       ),
@@ -157,7 +157,7 @@ class ProfileMenuRow extends StatelessWidget {
       child: ExcludeSemantics(
         child: Pressable(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
             child: Row(
@@ -166,7 +166,7 @@ class ProfileMenuRow extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(10),
                     color: tint.withValues(alpha: p.isDark ? 0.14 : 0.10),
                     border: Border.all(color: tint.withValues(alpha: 0.28)),
                   ),

@@ -36,7 +36,7 @@ class NotificationTile extends StatelessWidget {
     return Pressable(
       key: ValueKey('notif-item-${n.id}'),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(10),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         child: Row(
@@ -164,7 +164,7 @@ class _NotificationsPopup extends ConsumerWidget {
         constraints: BoxConstraints(maxHeight: maxHeight),
         decoration: BoxDecoration(
           color: p.isDark ? const Color(0xFF10213B) : p.surface,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: p.border),
           boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 10))],
         ),
@@ -313,12 +313,15 @@ class _NotificationPollerState extends ConsumerState<NotificationPoller> with Wi
   }
 
   void _look() {
+    // A hidden tab or a backgrounded app is not looking: no request until it is back (resume looks at once).
+    final life = WidgetsBinding.instance.lifecycleState;
+    if (life != null && life != AppLifecycleState.resumed) return;
     if (mounted) ref.read(notificationsControllerProvider.notifier).refresh();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _look();
+    if (state == AppLifecycleState.resumed && mounted) ref.read(notificationsControllerProvider.notifier).refresh();
   }
 
   @override

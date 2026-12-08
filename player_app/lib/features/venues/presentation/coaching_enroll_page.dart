@@ -477,7 +477,7 @@ class _CoachingEnrollPageState extends ConsumerState<CoachingEnrollPage>
                     Pressable(
                       key: const ValueKey('coaching-view-details'),
                       onTap: () => _showDetails(context, chosen!.program),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(10),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           vertical: 4,
@@ -841,14 +841,14 @@ class _Chip extends StatelessWidget {
       child: ExcludeSemantics(
         child: Pressable(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             constraints: const BoxConstraints(minHeight: 42, minWidth: 56),
             padding: const EdgeInsets.symmetric(horizontal: 18),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               gradient: selected
                   ? const LinearGradient(
                       colors: [AppColors.violet, AppColors.purple],
@@ -889,7 +889,7 @@ class _Pill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         color: AppColors.violet.withValues(alpha: 0.16),
       ),
       child: Text(text, style: AppTextStyles.support(p.primaryText)),
@@ -937,7 +937,7 @@ class _SlotGrid extends StatelessWidget {
                     child: Pressable(
                       key: ValueKey('coaching-slot-${s.label}'),
                       onTap: () => onTap(s),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(10),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 160),
                         constraints: const BoxConstraints(minHeight: 48),
@@ -947,7 +947,7 @@ class _SlotGrid extends StatelessWidget {
                         ),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(10),
                           gradient: s == selected
                               ? const LinearGradient(
                                   colors: [AppColors.violet, AppColors.purple],
@@ -1217,7 +1217,7 @@ class _OfferCard extends StatelessWidget {
             key: const ValueKey('offer-blocked'),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(10),
               color:
                   (blocked == 'Enrolled'
                           ? AppColors.success
@@ -1245,7 +1245,7 @@ class _OfferCard extends StatelessWidget {
         child: Pressable(
           key: const ValueKey('offer-select'),
           onTap: blocked == null ? onSelect : null,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(10),
           child: Padding(
             padding: const EdgeInsets.all(6),
             child: Icon(
@@ -1277,12 +1277,12 @@ class _OfferCard extends StatelessWidget {
             key: const ValueKey('offer-card'),
             onTap: blocked == null ? onSelect : null,
             scale: 0.99,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(10),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: selected ? AppColors.purple : p.border,
                   width: selected ? 2 : 1,
@@ -1359,7 +1359,7 @@ class _OfferCard extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(10),
                   gradient: const LinearGradient(
                     colors: [AppColors.violet, AppColors.purple],
                   ),
@@ -1433,7 +1433,7 @@ class _Avatar extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: p.border),
       ),
       child: ClipRRect(
@@ -1513,7 +1513,7 @@ class _Mine extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.cyan.withValues(alpha: 0.5)),
         color: AppColors.cyan.withValues(alpha: 0.08),
       ),
@@ -1556,7 +1556,7 @@ class _Mine extends StatelessWidget {
                     Pressable(
                       key: ValueKey('mine-resume-${m.programName}'),
                       onTap: paying ? null : () => onResume(m),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(10),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -1921,7 +1921,7 @@ class _AutoPayCard extends StatelessWidget {
       key: const ValueKey('coaching-autopay'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.violet.withValues(alpha: 0.5)),
         color: AppColors.violet.withValues(alpha: 0.12),
       ),
@@ -1981,7 +1981,7 @@ class _OneTimeCard extends StatelessWidget {
       key: const ValueKey('coaching-one-time'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.cyan.withValues(alpha: 0.5)),
         color: AppColors.cyan.withValues(alpha: 0.08),
       ),
@@ -2041,7 +2041,7 @@ class _Policy extends StatelessWidget {
       key: const ValueKey('coaching-policy'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: p.border),
         color: p.surface.withValues(alpha: p.isDark ? 0.55 : 1),
       ),
@@ -2051,7 +2051,7 @@ class _Policy extends StatelessWidget {
           Pressable(
             key: const ValueKey('policy-toggle'),
             onTap: onToggle,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(10),
             child: Row(
               children: [
                 Icon(Icons.shield_outlined, size: 24, color: p.primaryText),
@@ -2187,7 +2187,7 @@ class _OfferSliderState extends State<_OfferSlider> {
                   onTap: enabled
                       ? () => _go(left ? index - 1 : index + 1)
                       : null,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(10),
                   child: Opacity(
                     opacity: enabled ? 1 : 0.35,
                     child: Container(
@@ -2259,7 +2259,7 @@ class _OfferSliderState extends State<_OfferSlider> {
                     height: 7,
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(10),
                       color: i == index ? AppColors.violet : p.border,
                     ),
                   ),

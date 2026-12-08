@@ -36,12 +36,10 @@ class NotificationsController extends Notifier<NotificationsState> {
     if (ref.read(currentPlayerProvider) == null) return;
     try {
       final repo = ref.read(notificationRepositoryProvider);
-      final results = await Future.wait([repo.list(), repo.unreadCount()]);
-      state = NotificationsState(
-        unread: results[0] as List<PlayerNotification>,
-        total: results[1] as int,
-        loaded: true,
-      );
+      final unread = await repo.list();
+      // The list is capped at ${notificationListLimit}: below the cap it IS every unread message, so the count needs no second call.
+      final total = unread.length < notificationListLimit ? unread.length : await repo.unreadCount();
+      state = NotificationsState(unread: unread, total: total, loaded: true);
     } catch (_) {
       // keep what is shown; the next look tries again
       if (!state.loaded) state = const NotificationsState(loaded: true);
