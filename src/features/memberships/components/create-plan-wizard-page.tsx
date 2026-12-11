@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -25,6 +25,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SelectField } from "@/components/shared/select-field";
+import { MoreOptions } from "@/components/shared/more-options";
 import { ToggleSwitch } from "@/features/bookings/components/toggle-switch";
 import { PlanCreatedSuccess } from "@/features/memberships/components/plan-created-success";
 import type { MembershipPlan } from "@/features/memberships/types";
@@ -49,13 +50,14 @@ import { getMembershipSessionService } from "@/services/membership-sessions";
 import { ServiceError } from "@/services/shared/service-error";
 import {
   composeFeatures,
+  draftFromPlan,
   DURATION_PRESETS,
   fieldErrors,
   furthestReachableStep,
+  planScheduleSummary,
   isStepComplete,
   PLAN_CATEGORIES,
   PLAN_WIZARD_STEPS,
-  planNameWithCourts,
   validateStep,
   type PlanWizardDraft,
   type PlanWizardStep,
@@ -302,13 +304,17 @@ function ReviewChip({ icon: Icon, iconClass, label }: { icon: React.ComponentTyp
  * layout doesn't match this design) — it reads straight off `draft`, so it can never drift from
  * what Review & Create is about to save.
  */
-export function CreatePlanWizardPage() {
+/**
+ * `copyFromPlanId` starts the wizard from an existing plan ("Create similar"): its description, category, type, price, duration, fees, badge,
+ * courts, days and time slots, ready to change. Nothing is saved until Create Plan.
+ */
+export function CreatePlanWizardPage({ copyFromPlanId = null }: { copyFromPlanId?: string | null }) {
   // "Create Another Plan" remounts the wizard, so it starts again from a blank first page.
   const [run, setRun] = useState(0);
-  return <CreatePlanWizard key={run} onCreateAnother={() => setRun((r) => r + 1)} />;
+  return <CreatePlanWizard key={run} copyFromPlanId={run === 0 ? copyFromPlanId : null} onCreateAnother={() => setRun((r) => r + 1)} />;
 }
 
-function CreatePlanWizard({ onCreateAnother }: { onCreateAnother: () => void }) {
+function CreatePlanWizard({ onCreateAnother, copyFromPlanId }: { onCreateAnother: () => void; copyFromPlanId: string | null }) {
   const router = useRouter();
   const [created, setCreated] = useState<{ plan: MembershipPlan; sportLabel: string | null } | null>(null);
   const { data: facility, isLoading: facilityLoading } = useFacility();
@@ -355,11 +361,8 @@ function CreatePlanWizard({ onCreateAnother }: { onCreateAnother: () => void }) 
   // Scoped to the top bar's active sport — a plan is always created for one sport at a time;
   // switching sport up there is how an owner builds a plan for their other sport.
   const courts = courtsForSport((areasQuery.data ?? []).filter((a) => a.status === "ACTIVE"), sportScope);
-  // what the plan is called: the typed name plus the court(s) chosen under Court Access
-  const fullPlanName = planNameWithCourts(
-    draft.name,
-    draft.courtIds.map((id) => courts.find((c) => c.id === id)?.name ?? ""),
-  );
+  // what the plan is called: exactly what was typed (the courts are shown separately, never added to the name)
+  const fullPlanName = draft.name.trim();
   const courtSchedulesQuery = useCourtSchedules(facilityId, courts);
   const sportNamesQuery = useFacilitySportNames(facilityId);
 
@@ -386,11 +389,37 @@ function CreatePlanWizard({ onCreateAnother }: { onCreateAnother: () => void }) 
   );
   const duplicateError = duplicatePlan ? duplicatePlanMessage(duplicatePlan.name) : null;
 
+  // "Create similar": once the plan, its slots and the courts are loaded, start the draft from them (once).
+  const copyApplied = useRef(false);
+  const copySource = copyFromPlanId ? (existingPlansQuery.data ?? []).find((p) => p.id === copyFromPlanId) ?? null : null;
+  useEffect(() => {
+    if (!copyFromPlanId || copyApplied.current) return;
+    if (!existingPlansQuery.data || !existingBatches || !areasQuery.data) return;
+    copyApplied.current = true;
+    const src = existingPlansQuery.data.find((p) => p.id === copyFromPlanId);
+    if (!src) return;
+    const slots = existingBatches.filter((b) => b.isActive && b.planId === src.id && courts.some((c) => c.id === b.courtId));
+    let n = 0;
+    setDraft((d) => ({
+      ...d,
+      ...draftFromPlan(src, slots, (id) => courts.find((c) => c.id === id)?.name, () => `copy-${Date.now()}-${++n}`),
+    }));
+    if (!DURATION_PRESETS.some((p) => p.days === src.durationDays)) {
+      setCustomDurationOpen(true);
+      setCustomMonthsInput(String(Math.max(1, Math.round(src.durationDays / 30))));
+    }
+  }, [copyFromPlanId, existingPlansQuery.data, existingBatches, areasQuery.data, courts]);
+
+  // A club can't have two plans with the same name (the database enforces it) — say so on the name instead of failing on save.
+  const nameTaken = fullPlanName ? (existingPlansQuery.data ?? []).find((p) => p.name.trim().toLowerCase() === fullPlanName.toLowerCase()) : undefined;
+  const nameTakenError = nameTaken ? `A plan named “${fullPlanName}” already exists. Give this plan a different name.` : null;
+
   const errors: Record<string, string | undefined> = {
     ...fieldErrors(step, draft),
+    ...(step === 1 && nameTakenError ? { name: nameTakenError } : {}),
     ...(step === 3 && duplicateError ? { timeWindows: duplicateError } : {}),
   };
-  const stepError = validateStep(step, draft) ?? (step === 3 ? duplicateError : null);
+  const stepError = validateStep(step, draft) ?? (step === 1 ? nameTakenError : step === 3 ? duplicateError ?? nameTakenError : null);
   const furthest = furthestReachableStep(draft);
   const show = (field: string) =>
     touchedFields.has(field) ? errors[field] : undefined;
@@ -577,11 +606,17 @@ function CreatePlanWizard({ onCreateAnother }: { onCreateAnother: () => void }) 
                 </p>
               </div>
 
+              {copySource && (
+                <p className="rounded-lg bg-blue-500/10 p-3 text-xs text-foreground/80">
+                  Starting from “{copySource.name}”. Change the name, then the price, days or time slots to make it a different plan.
+                </p>
+              )}
+
               <Field
                 label="Plan Name"
                 required
                 error={show("name")}
-                hint="e.g. Monthly Membership, 3 Months Plan, Weekend Plan. The court you choose is added to the name for you (Monthly Membership - Court A)."
+                hint="e.g. Monthly Membership, 3 Months Plan, Weekend Plan."
               >
                 <input
                   value={draft.name}
@@ -610,6 +645,10 @@ function CreatePlanWizard({ onCreateAnother }: { onCreateAnother: () => void }) 
                 </p>
               </Field>
 
+              <MoreOptions
+                title="More options"
+                summary={`Category: ${draft.category} · Badge: ${draft.showBadge ? draft.badgeText.trim() || "Popular" : "none"}`}
+              >
               <Field
                 label="Plan Category"
                 hint="Choose a category to group this plan."
@@ -642,6 +681,7 @@ function CreatePlanWizard({ onCreateAnother }: { onCreateAnother: () => void }) 
                   />
                 )}
               </Field>
+              </MoreOptions>
             </>
           )}
 
@@ -865,6 +905,11 @@ function CreatePlanWizard({ onCreateAnother }: { onCreateAnother: () => void }) 
                 </>
               )}
 
+              <MoreOptions
+                title="Joining fee & security deposit"
+                summary={`${draft.joiningFeeInr > 0 ? `Joining fee ${inr(draft.joiningFeeInr)}` : "No joining fee"} · ${draft.securityDepositInr > 0 ? `Deposit ${inr(draft.securityDepositInr)}` : "no deposit"}`}
+                forceOpen={Boolean(show("joiningFeeInr") || show("securityDepositInr"))}
+              >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field
                   label="Joining Fee (Optional)"
@@ -921,6 +966,7 @@ function CreatePlanWizard({ onCreateAnother }: { onCreateAnother: () => void }) 
                   </div>
                 </Field>
               </div>
+              </MoreOptions>
 
               <div className="flex items-start gap-2 rounded-lg bg-blue-500/10 p-3 text-xs text-foreground/80">
                 <Info
@@ -1045,71 +1091,83 @@ function CreatePlanWizard({ onCreateAnother }: { onCreateAnother: () => void }) 
               </ReviewSection>
 
               <ReviewSection n={3} title="Court Access" onEdit={() => setStep(3)}>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-lg bg-muted/40 p-3">
-                    <p className="mb-2 text-xs font-semibold text-muted-foreground">Sport</p>
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-success/15 text-success">
-                        <Trophy className="h-4.5 w-4.5" aria-hidden />
-                      </span>
-                      <p className="min-w-0 truncate text-sm font-bold text-foreground">
-                        {[
-                          ...new Set(
-                            draft.courtIds
-                              .map((id) => courts.find((c) => c.id === id)?.facilitySportId)
-                              .filter((id): id is string => Boolean(id))
-                              .map((id) => sportNamesQuery.data?.get(id)),
-                          ),
-                        ]
-                          .filter(Boolean)
-                          .join(", ") || "-"}
+                <div className="space-y-3">
+                  {/* Sport and courts: the court names are shown in full (they wrap) instead of being cut off. */}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
+                    <div className="rounded-lg bg-muted/40 p-3">
+                      <p className="mb-2 text-xs font-semibold text-muted-foreground">Sport</p>
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-success/15 text-success">
+                          <Trophy className="h-4.5 w-4.5" aria-hidden />
+                        </span>
+                        <p className="min-w-0 text-sm font-bold text-foreground">
+                          {[
+                            ...new Set(
+                              draft.courtIds
+                                .map((id) => courts.find((c) => c.id === id)?.facilitySportId)
+                                .filter((id): id is string => Boolean(id))
+                                .map((id) => sportNamesQuery.data?.get(id)),
+                            ),
+                          ]
+                            .filter(Boolean)
+                            .join(", ") || "-"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg bg-muted/40 p-3">
+                      <p className="mb-2 text-xs font-semibold text-muted-foreground">
+                        Selected Courts{draft.courtIds.length > 0 ? ` (${draft.courtIds.length})` : ""}
                       </p>
+                      {draft.courtIds.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {draft.courtIds.map((id) => {
+                            const court = courts.find((c) => c.id === id);
+                            return (
+                              <span key={id} className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5">
+                                <span aria-hidden className="h-6 w-6 shrink-0 rounded bg-gradient-to-br from-slate-700 to-slate-900" />
+                                <span className="text-sm font-semibold text-foreground">{court?.name ?? id}</span>
+                                <span className="text-[11px] text-muted-foreground">{court?.type === "OUTDOOR" ? "Outdoor" : "Indoor"}</span>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">-</p>
+                      )}
                     </div>
                   </div>
 
+                  {/* One row per time slot, each saying its own time, court and days — they used to be a bare list of times that all looked alike. */}
                   <div className="rounded-lg bg-muted/40 p-3">
-                    <p className="mb-2 text-xs font-semibold text-muted-foreground">Selected Courts</p>
-                    {draft.courtIds.length > 0 ? (
-                      <div className="space-y-2">
-                        {draft.courtIds.map((id) => {
-                          const court = courts.find((c) => c.id === id);
-                          return (
-                            <div key={id} className="flex items-center gap-2">
-                              <span
-                                aria-hidden
-                                className="h-9 w-12 shrink-0 rounded-md bg-gradient-to-br from-slate-700 to-slate-900"
-                              />
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold text-foreground">{court?.name ?? id}</p>
-                                <p className="text-[11px] text-muted-foreground">{court?.type === "OUTDOOR" ? "Outdoor" : "Indoor"}</p>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                    <p className="mb-2 text-xs font-semibold text-muted-foreground">
+                      Playing Schedule{draft.timeWindows.length > 0 ? ` (${draft.timeWindows.length} time ${draft.timeWindows.length === 1 ? "slot" : "slots"})` : ""}
+                    </p>
+                    {draft.timeWindows.length > 0 ? (
+                      <ul className="divide-y divide-border/70 rounded-lg border border-border bg-card">
+                        {draft.timeWindows.map((w) => (
+                          <li key={w.id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3 py-2.5 text-sm">
+                            <span className="flex w-40 shrink-0 items-center gap-1.5 font-semibold text-foreground">
+                              <Clock className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden />
+                              {formatClock12(w.startTime)} – {formatClock12(w.endTime)}
+                            </span>
+                            <span className="min-w-0 flex-1 text-foreground/80">{courts.find((c) => c.id === w.courtId)?.name ?? "Court"}</span>
+                            <span className="flex flex-wrap items-center gap-1">
+                              <CalendarDays className="mr-0.5 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />
+                              {DAY_ABBR.map((label, i) =>
+                                w.daysOfWeek.includes(i) ? (
+                                  <span key={i} className="rounded-md bg-success/10 px-1.5 py-0.5 text-[11px] font-semibold text-success">
+                                    {label}
+                                  </span>
+                                ) : null,
+                              )}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
                     ) : (
                       <p className="text-sm text-muted-foreground">-</p>
                     )}
-                  </div>
-
-                  <div className="rounded-lg bg-muted/40 p-3">
-                    <p className="mb-2 text-xs font-semibold text-muted-foreground">Playing Schedule</p>
-                    <div className="space-y-1.5 text-sm">
-                      <p className="flex items-center gap-1.5 font-medium text-foreground">
-                        <CalendarDays className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden />
-                        {draft.playingDays.length > 0 ? DAY_ABBR.filter((_, i) => draft.playingDays.includes(i)).join(", ") : "-"}
-                      </p>
-                      {draft.timeWindows.length > 0 ? (
-                        draft.timeWindows.map((w) => (
-                          <p key={w.id} className="flex items-center gap-1.5 text-foreground/80">
-                            <Clock className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden />
-                            {formatClock12(w.startTime)} – {formatClock12(w.endTime)}
-                          </p>
-                        ))
-                      ) : (
-                        <p className="text-muted-foreground">-</p>
-                      )}
-                    </div>
                   </div>
                 </div>
               </ReviewSection>
@@ -1161,11 +1219,22 @@ function CreatePlanWizard({ onCreateAnother }: { onCreateAnother: () => void }) 
                   <ReviewRow
                     label="Playing Schedule"
                     value={
-                      draft.playingDays.length === 0 || draft.timeWindows.length === 0
-                        ? "-"
-                        : `${DAY_ABBR.filter((_, i) => draft.playingDays.includes(i)).join(", ")}, ${draft.timeWindows
-                            .map((w) => `${formatClock12(w.startTime)} – ${formatClock12(w.endTime)}`)
-                            .join("; ")}`
+                      draft.timeWindows.length === 0 ? (
+                        "-"
+                      ) : (
+                        <span className="block space-y-0.5">
+                          {planScheduleSummary(
+                            draft.timeWindows,
+                            draft.courtIds,
+                            (id) => courts.find((c) => c.id === id)?.name ?? "Court",
+                            formatClock12,
+                          ).map((line) => (
+                            <span key={line} className="block">
+                              {line}
+                            </span>
+                          ))}
+                        </span>
+                      )
                     }
                   />
                   {(draft.joiningFeeInr > 0 || draft.securityDepositInr > 0) && (

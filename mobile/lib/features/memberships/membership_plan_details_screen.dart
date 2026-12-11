@@ -14,6 +14,7 @@ import 'membership_detail_screen.dart';
 import 'member_row.dart';
 import 'manage_plan_slots_screen.dart';
 import 'membership_plan_edit_screen.dart';
+import 'membership_plan_wizard_screen.dart';
 import 'membership_slot_edit_screen.dart';
 import 'membership_plans_tab.dart';
 import 'plan_presentation.dart';
@@ -70,6 +71,14 @@ class _MembershipPlanDetailsScreenState extends ConsumerState<MembershipPlanDeta
         _changed = true;
       });
     }
+  }
+
+  /// Opens the Create Plan wizard already filled in from this plan; the list behind refreshes if a plan gets created.
+  Future<void> _createSimilar() async {
+    final created = await Navigator.of(context).push<bool>(
+      AppPageRoute(builder: (_) => MembershipPlanWizardScreen(copyFrom: _plan)),
+    );
+    if (created == true && mounted) setState(() => _changed = true);
   }
 
   Future<void> _toggleActive() async {
@@ -146,8 +155,10 @@ class _MembershipPlanDetailsScreenState extends ConsumerState<MembershipPlanDeta
               enabled: !_busy,
               onSelected: (v) {
                 if (v == 'toggle') _toggleActive();
+                if (v == 'similar') _createSimilar();
               },
               itemBuilder: (_) => [
+                const PopupMenuItem(value: 'similar', child: Text('Create similar plan')),
                 PopupMenuItem(value: 'toggle', child: Text(_plan.isActive ? 'Deactivate plan' : 'Activate plan')),
               ],
             ),

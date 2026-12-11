@@ -1,6 +1,7 @@
 "use client";
 
 import { displayBatchName } from "@/features/membership-sessions/batch-name";
+import { plainPlanName } from "./plan-name";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import type { Booking } from "@/features/bookings/types";
@@ -65,7 +66,7 @@ function toPlan(row: PlanRow): MembershipPlan {
   return {
     id: row.id,
     facilityId: row.facility_id,
-    name: row.name,
+    name: plainPlanName(row.name),
     description: row.description ?? null,
     category: row.category ?? null,
     planType: (row.plan_type ?? "TIME_BASED") as MembershipPlan["planType"],

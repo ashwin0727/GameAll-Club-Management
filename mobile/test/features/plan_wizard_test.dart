@@ -3,6 +3,7 @@ import 'package:gameall_club_mobile/features/memberships/plan_wizard.dart';
 
 /// The Create Plan wizard's rules — the same ones the web's create-plan-wizard.ts applies.
 void main() {
+  _scheduleSummaryTests();
   PlanWizardDraft valid() => PlanWizardDraft()
     ..name = 'Monthly Membership'
     ..priceInr = 2500
@@ -144,20 +145,31 @@ void main() {
     expect(newPlanWindowId(), isNot(newPlanWindowId()));
   });
 
-  group('planNameWithCourts', () {
-    test('adds the court to what was typed', () {
-      expect(planNameWithCourts('Monthly Membership', ['Court A']), 'Monthly Membership - Court A');
-      expect(planNameWithCourts('  Monthly Membership ', ['Court B']), 'Monthly Membership - Court B');
+}
+
+void _scheduleSummaryTests() {
+  PlanTimeWindow w(String id, String court, {String start = '07:00', String end = '08:00', List<int> days = const [1, 2, 3, 4, 5, 6]}) =>
+      PlanTimeWindow(id: id, courtId: court, daysOfWeek: days, startTime: start, endTime: end);
+  String name(String id) => 'Court $id';
+  String fmt(String t) => t;
+
+  group('planScheduleSummary (Final Summary)', () {
+    test('the same hours on every court are one line, not one per court', () {
+      expect(planScheduleSummary([w('a', '1'), w('b', '2'), w('c', '3')], ['1', '2', '3'], name, fmt), ['Mon–Sat · 07:00 – 08:00']);
     });
 
-    test('lists several courts, skips blanks, and leaves a name that already has them alone', () {
-      expect(planNameWithCourts('Weekend Plan', ['Court A', '', 'Court B']), 'Weekend Plan - Court A, Court B');
-      expect(planNameWithCourts('Monthly Membership - Court A', ['Court A']), 'Monthly Membership - Court A');
+    test('courts are named only when a line does not cover all of them', () {
+      expect(
+        planScheduleSummary([w('a', '1'), w('b', '2'), w('c', '2', start: '18:00', end: '19:00')], ['1', '2'], name, fmt),
+        ['Mon–Sat · 07:00 – 08:00', 'Mon–Sat · 18:00 – 19:00 (Court 2)'],
+      );
     });
 
-    test('is just the typed name until a court is chosen, and empty when nothing was typed', () {
-      expect(planNameWithCourts('Monthly Membership', []), 'Monthly Membership');
-      expect(planNameWithCourts('', ['Court A']), '');
+    test('different days stay different lines; runs of days become ranges', () {
+      expect(planScheduleSummary([w('a', '1'), w('b', '1', days: [0, 6])], ['1'], name, fmt), ['Mon–Sat · 07:00 – 08:00', 'Sun, Sat · 07:00 – 08:00']);
+      expect(formatDayRuns([1, 2, 3]), 'Mon–Wed');
+      expect(formatDayRuns([1, 3, 5]), 'Mon, Wed, Fri');
+      expect(planScheduleSummary([], ['1'], name, fmt), isEmpty);
     });
   });
 }

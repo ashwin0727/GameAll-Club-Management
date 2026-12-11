@@ -16,6 +16,7 @@ import 'duplicate_guards.dart';
 import 'form_section.dart';
 import 'plan_slot_edit.dart';
 import 'plan_wizard.dart' show planDayAbbr;
+import '../../shared/widgets/day_preset_chips.dart';
 
 /// Edit one slot of a plan, as a full page. With [capacityOnly] (Manage Slots) only the slot capacity is changed;
 /// otherwise (the plan's Slots tab) the court, days and hours can change too. Saving updates the
@@ -210,6 +211,7 @@ class _MembershipSlotEditScreenState extends ConsumerState<MembershipSlotEditScr
                   const SizedBox(height: AppSpacing.md),
                   Text('Days', style: AppTypography.rowTitle(context)),
                   const SizedBox(height: AppSpacing.sm),
+                  DayPresetChips(selected: _days, onPick: (days) => setState(() => _days = {...days})),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,

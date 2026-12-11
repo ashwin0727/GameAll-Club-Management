@@ -1,3 +1,4 @@
+import '../../../core/utils/plan_name.dart';
 /// One of the player's active memberships with everything the Membership Details page shows. Read from the database function
 /// `get_my_membership_details` (migration 0180), which joins memberships, plans, the allocated batch (court, sport, days, time), the venue,
 /// payments, AutoPay and the member's bookings.
@@ -40,7 +41,7 @@ class MembershipDetail {
     return MembershipDetail(
       id: j['id'] as String,
       ref: (j['membershipRef'] as String?) ?? '',
-      planName: (j['planName'] as String?) ?? 'Membership',
+      planName: plainPlanName((j['planName'] as String?) ?? 'Membership'),
       description: _clean(j['description'] as String?),
       badge: _clean(j['badge'] as String?),
       durationDays: (j['durationDays'] as num?)?.toInt(),

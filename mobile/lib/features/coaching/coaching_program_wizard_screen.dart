@@ -14,6 +14,8 @@ import '../../data/models/playing_area.dart';
 import '../../data/repositories/repository_providers.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_dropdown.dart';
+import '../../shared/widgets/day_preset_chips.dart';
+import '../../core/utils/slot_times.dart';
 import '../../data/models/plan.dart' show autoPayFeature;
 import '../authentication/session_controller.dart';
 import '../staff/staff_common.dart';
@@ -29,7 +31,11 @@ class _SportChoice {
 /// Pricing & Settings → Review & Create), step for step and field for field, submitted atomically through
 /// `create_coaching_program_full`. Editing an existing program still uses [CoachingProgramFormScreen].
 class CoachingProgramWizardScreen extends ConsumerStatefulWidget {
-  const CoachingProgramWizardScreen({super.key});
+  /// [copyFrom] starts the wizard from an existing program ("Create similar"): same sport, level, audience, session length, capacity,
+  /// fee and batches, ready to change. Nothing is saved until the owner creates it.
+  const CoachingProgramWizardScreen({super.key, this.copyFrom});
+
+  final ProgramDetail? copyFrom;
 
   @override
   ConsumerState<CoachingProgramWizardScreen> createState() => _CoachingProgramWizardScreenState();
@@ -132,6 +138,8 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
   @override
   void initState() {
     super.initState();
+    final src = widget.copyFrom;
+    if (src != null) _applyCopy(src);
     for (final c in _controllers) {
       c.addListener(_refresh);
     }
@@ -151,6 +159,85 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
 
   void _refresh() {
     if (mounted) setState(() {});
+  }
+
+  /// The program's own details and batches, copied into the form. (Image, structure chips and the extra switches keep their defaults.)
+  void _applyCopy(ProgramDetail p) {
+    _name.text = p.name;
+    _description.text = p.description ?? '';
+    _sportId = p.facilitySportId;
+    if (programAgeGroups.contains(p.ageGroup)) _ageGroup = p.ageGroup;
+    if (programSkillLevels.contains(p.level)) _level = p.level;
+    final minutes = p.defaultDurationMinutes;
+    if (sessionDurations.any((d) => d.value == '$minutes')) {
+      _sessionDuration = '$minutes';
+    } else if (minutes > 0) {
+      _sessionDuration = 'custom';
+      _customMinutes.text = '$minutes';
+    }
+    if (p.sessionsPerWeek != null && sessionsPerWeekChoices.contains(p.sessionsPerWeek)) _sessionsPerWeek = p.sessionsPerWeek!;
+    final start = DateTime.tryParse(p.startDate ?? '');
+    final end = DateTime.tryParse(p.endDate ?? '');
+    if (start != null && end != null && end.isAfter(start)) {
+      final weeks = (end.difference(start).inDays / 7).round();
+      if (programDurations.any((d) => d.value == '$weeks')) {
+        _durationWeeks = '$weeks';
+      } else if (weeks > 0) {
+        _durationWeeks = 'custom';
+        _customWeeks.text = '$weeks';
+      }
+    }
+    if (p.defaultCapacity > 0) _maxCapacity.text = '${p.defaultCapacity}';
+    _feeType = p.feeType == 'MONTHLY' ? 'MONTHLY' : 'ONE_TIME';
+    if (const ['OFFLINE', 'ONLINE', 'BOTH'].contains(p.paymentMode)) _paymentMode = p.paymentMode;
+    final price = p.defaultPriceMinor;
+    if (price != null && price > 0) _fee.text = '${price ~/ 100}';
+    final early = p.earlyBirdDiscountMinor;
+    if (early != null && early > 0) _earlyBird.text = '${early ~/ 100}';
+    if (p.taxPercent != null && p.taxPercent! > 0) {
+      _tax = true;
+      _taxPercent.text = p.taxPercent!.toString().replaceFirst(RegExp(r'\.0$'), '');
+    }
+    TimeOfDay clock(String hhmm) {
+      final m = clockMinutes(hhmm) ?? 16 * 60;
+      return TimeOfDay(hour: m ~/ 60, minute: m % 60);
+    }
+    if (p.batches.isNotEmpty) {
+      for (final e in _entries) {
+        e.name.dispose();
+      }
+      _entries
+        ..clear()
+        ..addAll([
+          for (final b in p.batches)
+            _BatchEntry()
+              ..name.text = b.name
+              ..days.addAll(b.daysOfWeek)
+              ..start = clock(b.startTime)
+              ..end = clock(b.endTime)
+              ..courtId = b.courtId
+              ..coachId = b.coachId,
+        ]);
+    }
+  }
+
+  /// A new batch right after [i], same days, court and coach, in the slot that follows it (same length) — a second batch the same
+  /// day is one tap, then only the name needs to change.
+  void _duplicateEntry(int i) {
+    final src = _entries[i];
+    final next = followingSlot(_hhmm(src.start), _hhmm(src.end));
+    TimeOfDay clock(String hhmm) {
+      final m = clockMinutes(hhmm) ?? 16 * 60;
+      return TimeOfDay(hour: m ~/ 60, minute: m % 60);
+    }
+    final copy = _BatchEntry()
+      ..name.text = src.name.text.trim().isEmpty ? '' : '${src.name.text.trim()} 2'
+      ..days.addAll(src.days)
+      ..start = clock(next.start)
+      ..end = clock(next.end)
+      ..courtId = src.courtId
+      ..coachId = src.coachId;
+    setState(() => _entries.insert(i + 1, copy));
   }
 
   String? get _facilityId => ref.read(sessionControllerProvider).facility?.id;
@@ -492,7 +579,19 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
 
   // ── step 1 ───────────────────────────────────────────────────────────────
   List<Widget> _basic(AppColorTokens t) => [
-        TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Program Name *', hintText: 'e.g. Junior Badminton Academy')),
+        if (widget.copyFrom != null) ...[
+          _hint(t, 'Starting from “${widget.copyFrom!.name}”. Change the name, then anything else that is different (batches are on the Schedule step).'),
+          _gap(AppSpacing.sm),
+        ],
+        TextField(
+          controller: _name,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            labelText: 'Program Name *',
+            hintText: 'e.g. Junior Badminton Academy',
+            helperText: widget.copyFrom != null && _name.text.trim().toLowerCase() == widget.copyFrom!.name.trim().toLowerCase() ? 'Same name as the program you copied. Change it so the two can be told apart.' : null,
+          ),
+        ),
         _gap(AppSpacing.sm),
         AppDropdown<String>(
           initialValue: _sportId,
@@ -649,6 +748,12 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
         children: [
           Row(children: [
             Expanded(child: Text('Batch ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w800))),
+            TextButton.icon(
+              key: ValueKey('duplicate-batch-$i'),
+              onPressed: () => _duplicateEntry(i),
+              icon: const Icon(Icons.copy_outlined, size: 18),
+              label: const Text('Duplicate'),
+            ),
             if (i > 0)
               TextButton.icon(
                 onPressed: () => setState(() {
@@ -669,12 +774,21 @@ class _CoachingProgramWizardScreenState extends ConsumerState<CoachingProgramWiz
           _gap(),
           _label('Coaching Days Per Week', required: true),
           _hint(t, 'Select exactly $_sessionsPerWeek ${_sessionsPerWeek == 1 ? 'day' : 'days'}, to match Sessions Per Week.'),
+          DayPresetChips(
+            selected: e.days,
+            exactly: _sessionsPerWeek,
+            onPick: (days) => setState(() {
+              e.days
+                ..clear()
+                ..addAll(days);
+            }),
+          ),
           Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: [
             for (var d = 0; d < 7; d++)
               FilterChip(
                 label: Text(dayLabelsShort[d]),
                 selected: e.days.contains(d),
-                showCheckmark: false,
+                showCheckmark: true,
                 onSelected: (on) => setState(() => on ? e.days.add(d) : e.days.remove(d)),
               ),
           ]),

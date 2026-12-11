@@ -1,6 +1,8 @@
 "use client";
 
-import { AlertTriangle, CalendarClock, CalendarCog, Check, Clock, Plus, Trash2, Users } from "lucide-react";
+import { AlertTriangle, CalendarClock, CalendarCog, Check, Clock, Copy, Plus, Trash2, Users } from "lucide-react";
+import { DayShortcutChips } from "@/components/shared/day-shortcut-chips";
+import { followingSlot } from "@/features/memberships/day-shortcuts";
 import { ToggleSwitch } from "@/features/bookings/components/toggle-switch";
 import { TimeField } from "@/features/memberships/components/time-field";
 import { DAY_PRESETS } from "@/features/memberships/playing-schedule";
@@ -110,6 +112,16 @@ export function CourtAccessStep({
     );
   }
 
+  /** A copy right after `id` (same length, court and days), so a second slot the same day is one click. */
+  function duplicateWindow(id: string) {
+    const at = draft.timeWindows.findIndex((w) => w.id === id);
+    const src = draft.timeWindows[at];
+    if (!src) return;
+    const next = followingSlot(src.startTime, src.endTime);
+    const copy: PlanTimeWindow = { ...src, id: newWindowId(), daysOfWeek: [...src.daysOfWeek], startTime: next.start, endTime: next.end };
+    set("timeWindows", [...draft.timeWindows.slice(0, at + 1), copy, ...draft.timeWindows.slice(at + 1)]);
+  }
+
   function removeWindow(id: string) {
     set(
       "timeWindows",
@@ -194,6 +206,7 @@ export function CourtAccessStep({
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold text-foreground">Set Playing Days</p>
           <p className="text-xs text-muted-foreground">Select available days for this membership plan.</p>
+          <DayShortcutChips className="mt-2" selected={draft.playingDays} onPick={(days) => set("playingDays", days)} />
           <div className="mt-3 flex flex-wrap gap-2">
             {DAY_ABBR.map((label, i) => {
               const selected = draft.playingDays.includes(i);
@@ -255,64 +268,85 @@ export function CourtAccessStep({
                 const overlap = findOverlap(draft.timeWindows, w);
                 const outsideHours = outsideOperatingHours(courtSchedules, w.courtId, w.daysOfWeek, w.startTime, w.endTime);
                 return (
-                  <div key={w.id} className="space-y-2 rounded-xl border border-border p-3">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                      <TimeField value={w.startTime} onChange={(v) => updateWindow(w.id, { startTime: v })} ariaLabel="Start time" />
-                      <TimeField value={w.endTime} onChange={(v) => updateWindow(w.id, { endTime: v })} ariaLabel="End time" />
+                  <div key={w.id} className="space-y-3 rounded-xl border border-border p-4">
+                    {/* Row 1: when and where. Row 2: which days. Each has its own label, so nothing has to squeeze in beside the time. */}
+                    <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+                      <div className="space-y-1">
+                        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          <Clock className="h-3.5 w-3.5" aria-hidden /> Time
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <TimeField value={w.startTime} onChange={(v) => updateWindow(w.id, { startTime: v })} ariaLabel="Start time" />
+                          <span className="text-sm text-muted-foreground" aria-hidden>
+                            to
+                          </span>
+                          <TimeField value={w.endTime} onChange={(v) => updateWindow(w.id, { endTime: v })} ariaLabel="End time" />
+                        </div>
+                      </div>
 
                       {draft.courtIds.length > 1 && (
-                        <DropdownSelect
-                          value={w.courtId}
-                          onChange={(e) => updateWindow(w.id, { courtId: e.target.value })}
-                          aria-label="Court"
-                          className="h-9 rounded-lg border border-input bg-card px-2 text-sm outline-none"
-                        >
-                          {draft.courtIds.map((id) => (
-                            <option key={id} value={id}>
-                              {courts.find((c) => c.id === id)?.name ?? id}
-                            </option>
-                          ))}
-                        </DropdownSelect>
+                        <div className="min-w-[10rem] flex-1 space-y-1">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Court</p>
+                          <DropdownSelect
+                            value={w.courtId}
+                            onChange={(e) => updateWindow(w.id, { courtId: e.target.value })}
+                            aria-label="Court"
+                            className="h-10 w-full rounded-lg border border-input bg-card px-2 text-sm outline-none"
+                          >
+                            {draft.courtIds.map((id) => (
+                              <option key={id} value={id}>
+                                {courts.find((c) => c.id === id)?.name ?? id}
+                              </option>
+                            ))}
+                          </DropdownSelect>
+                        </div>
                       )}
 
-                      {/* Only selected days show (nothing greyed-out for the rest) — that keeps
-                       *  this row short enough to sit next to the time/court selects on one
-                       *  line. The restore button brings back any days trimmed from the window. */}
-                      <div className="flex flex-1 flex-wrap items-center gap-1.5">
-                        {DAY_ABBR.map((label, i) =>
-                          w.daysOfWeek.includes(i) ? (
+                      <div className="ml-auto flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => duplicateWindow(w.id)}
+                          aria-label="Duplicate This Time Slot"
+                          title="Duplicate this time slot (the next hour, same days)"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                        >
+                          <Copy className="h-4 w-4" aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeWindow(w.id)}
+                          aria-label="Remove This Time Slot"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* The plan's playing days, each one a switch for this slot (a slot can use fewer days than the plan, never more). */}
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Days</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {DAY_ABBR.map((label, i) => {
+                          if (!draft.playingDays.includes(i) && !w.daysOfWeek.includes(i)) return null;
+                          const on = w.daysOfWeek.includes(i);
+                          return (
                             <button
                               key={i}
                               type="button"
-                              onClick={() => updateWindow(w.id, { daysOfWeek: w.daysOfWeek.filter((d) => d !== i) })}
-                              className="rounded-md bg-success/10 px-1.5 py-0.5 text-[11px] font-semibold text-success"
+                              aria-pressed={on}
+                              onClick={() => updateWindow(w.id, { daysOfWeek: on ? w.daysOfWeek.filter((d) => d !== i) : [...w.daysOfWeek, i].sort() })}
+                              className={cn(
+                                "flex h-8 min-w-[3.25rem] items-center justify-center gap-1 rounded-md border px-2 text-xs font-semibold transition-colors",
+                                on ? "border-success bg-success/10 text-success" : "border-input text-muted-foreground hover:bg-accent/30",
+                              )}
                             >
+                              {on && <Check className="h-3 w-3" strokeWidth={3.5} aria-hidden />}
                               {label}
                             </button>
-                          ) : null,
-                        )}
-                        {w.daysOfWeek.length < draft.playingDays.length && (
-                          <button
-                            type="button"
-                            onClick={() => updateWindow(w.id, { daysOfWeek: [...draft.playingDays].sort() })}
-                            aria-label="Restore All Playing Days"
-                            title="Restore All Playing Days"
-                            className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground/60 hover:bg-accent hover:text-foreground"
-                          >
-                            <Plus className="h-3 w-3" aria-hidden />
-                          </button>
-                        )}
+                          );
+                        })}
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => removeWindow(w.id)}
-                        aria-label="Remove This Time Slot"
-                        className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden />
-                      </button>
                     </div>
 
                     {overlap && (

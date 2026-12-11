@@ -99,12 +99,14 @@ class _FakeSports implements SportsRepository {
 class _FakeMembership implements MembershipRepository {
   final created = <MembershipPlanInput>[];
   int failBatchesTimes = 0;
+  List<MembershipPlan> plans = const [];
+  List<AssignableBatch> batches = const [];
 
   @override
-  Future<List<MembershipPlan>> getFacilityPlans(String facilityId, {bool activeOnly = false}) async => const [];
+  Future<List<MembershipPlan>> getFacilityPlans(String facilityId, {bool activeOnly = false}) async => plans;
 
   @override
-  Future<List<AssignableBatch>> listAssignableBatches(String facilityId, {String? planId}) async => const [];
+  Future<List<AssignableBatch>> listAssignableBatches(String facilityId, {String? planId}) async => batches;
 
   @override
   Future<MembershipPlan> createPlan(MembershipPlanInput input) async {
@@ -157,8 +159,10 @@ void main() {
   late _FakeSessions sessions;
   bool? popped;
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(WidgetTester tester, {MembershipPlan? copyFrom, List<AssignableBatch> batches = const []}) async {
     membership = _FakeMembership();
+    if (copyFrom != null) membership.plans = [copyFrom];
+    membership.batches = batches;
     sessions = _FakeSessions();
     popped = null;
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -180,7 +184,7 @@ void main() {
               body: Center(
                 child: ElevatedButton(
                   onPressed: () async => popped = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute(builder: (_) => const MembershipPlanWizardScreen()),
+                    MaterialPageRoute(builder: (_) => MembershipPlanWizardScreen(copyFrom: copyFrom)),
                   ),
                   child: const Text('open'),
                 ),
@@ -232,11 +236,12 @@ void main() {
   testWidgets('step 1 shows the Plan Details fields and the four-step header', (tester) async {
     await open(tester);
     expect(tester.takeException(), isNull);
-    for (final t in ['Basic Info', 'Pricing', 'Court Access', 'Review', 'Plan Details', 'Plan Badge']) {
+    for (final t in ['Basic Info', 'Pricing', 'Court Access', 'Review', 'Plan Details', 'More options']) {
       expect(find.text(t), findsWidgets, reason: t);
     }
     expect(find.text('Plan Name *'), findsOneWidget);
-    expect(find.text('Regular Membership'), findsOneWidget); // the category dropdown's default
+    expect(find.textContaining('Category: Regular Membership'), findsOneWidget); // the folded section says what is set
+    expect(find.text('Plan Category'), findsNothing); // ...and keeps the rarely changed fields out of the way
   });
 
   testWidgets('Next is blocked, with a message, until the plan has a name', (tester) async {
@@ -248,6 +253,7 @@ void main() {
 
   testWidgets('the category dropdown lists the five categories', (tester) async {
     await open(tester);
+    await tapText(tester, 'More options');
     await tester.tap(find.text('Regular Membership'));
     await tester.pumpAndSettle();
     for (final c in ['Premium Membership', 'Student Membership', 'Corporate Membership', 'Other']) {
@@ -270,6 +276,7 @@ void main() {
     await tapNext(tester);
     expect(find.text('Price must be greater than 0.'), findsOneWidget);
     await enterField(tester, 'Price (₹) *', '2500');
+    await tapText(tester, 'Joining fee & security deposit');
     await enterField(tester, 'Joining Fee (Optional)', '500');
     await tapNext(tester);
     expect(find.text('Select Courts'), findsOneWidget);
@@ -288,7 +295,7 @@ void main() {
 
     // 4 — Review & Create
     expect(find.text('Review & Create'), findsWidgets);
-    expect(find.text('Monthly Membership - Court 1'), findsWidgets, reason: 'the court is added to the name for you');
+    expect(find.text('Monthly Membership'), findsWidgets);
     expect(find.text('₹2,500'), findsWidgets);
     expect(tester.takeException(), isNull);
 
@@ -296,7 +303,7 @@ void main() {
 
     expect(membership.created, hasLength(1));
     final plan = membership.created.single;
-    expect(plan.name, 'Monthly Membership - Court 1');
+    expect(plan.name, 'Monthly Membership');
     expect(plan.priceInr, 2500);
     expect(plan.durationDays, 30);
     expect(plan.planType, 'TIME_BASED');
@@ -351,6 +358,7 @@ void main() {
   testWidgets('turning the badge off saves no badge', (tester) async {
     await open(tester);
     await tester.enterText(find.widgetWithText(TextField, 'Plan Name *'), 'No Badge');
+    await tapText(tester, 'More options');
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Badge Text'), findsNothing);
@@ -373,6 +381,7 @@ void main() {
     await tapNext(tester);
 
     // Scroll to the bottom of Plan Configuration, then move on.
+    await tapText(tester, 'Joining fee & security deposit');
     await enterField(tester, 'Security Deposit (Optional)', '1000');
     await enterField(tester, 'Price (₹) *', '2500');
     double offset() => tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
@@ -393,5 +402,87 @@ void main() {
     await tester.tap(find.text('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Keep Me'), findsOneWidget);
+  });
+
+  group('Create similar', () {
+    final source = MembershipPlan(
+      id: 'plan-src',
+      facilityId: 'facility-1',
+      name: 'Monthly Membership - Court 1',
+      priceInr: 2500,
+      durationDays: 30,
+      features: const ['Free towel'],
+      isActive: true,
+      createdAt: DateTime(2026, 9, 1),
+      description: 'Regular play',
+      category: 'Premium Membership',
+      joiningFeeInr: 500,
+      badgeText: 'Best Deal',
+    );
+    const slot = AssignableBatch(
+      batchId: 'b1',
+      name: 'Morning',
+      planId: 'plan-src',
+      courtId: 'court-1',
+      courtName: 'Court 1',
+      facilitySportId: 'fs-1',
+      sportName: 'Badminton',
+      daysOfWeek: [1, 2, 3, 4, 5],
+      startTime: '07:00:00',
+      endTime: '08:00:00',
+      capacity: 999,
+      enrolledCount: 0,
+      spare: 999,
+    );
+
+    testWidgets('starts from the plan: name without the court part, price, fees, badge, court and slot', (tester) async {
+      await open(tester, copyFrom: source, batches: const [slot]);
+      expect(find.text('Create Similar Plan'), findsOneWidget);
+      expect(find.textContaining('Starting from'), findsOneWidget);
+      // The court the app added is taken off the name, so the owner edits the plain name.
+      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Plan Name *')).controller!.text, 'Monthly Membership');
+      expect(find.textContaining('Badge: Best Deal'), findsOneWidget);
+
+      await tapNext(tester);
+      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Price (₹) *')).controller!.text, '2500');
+      await reveal(tester, find.textContaining('Joining fee ₹500'));
+      expect(find.textContaining('Joining fee ₹500'), findsOneWidget);
+
+      await tapNext(tester);
+      // Court 1 is already chosen, with the source plan's one slot (7:00 AM) and its days.
+      await reveal(tester, find.text('7:00 AM'));
+      expect(find.text('7:00 AM'), findsOneWidget);
+    });
+
+    testWidgets('the same courts, days and hours as the plan it was copied from is not allowed (a plan is its slots)', (tester) async {
+      await open(tester, copyFrom: source, batches: const [slot]);
+      await tapNext(tester);
+      await tapNext(tester);
+      await tapNext(tester);
+      await reveal(tester, find.textContaining('already exists'));
+      expect(find.textContaining('already exists'), findsWidgets);
+      expect(find.text('Review & Create'), findsNothing); // still on Court Access
+      expect(membership.created, isEmpty);
+    });
+  });
+
+  testWidgets('Duplicate time slot adds a second slot in the following hour; day shortcuts set the playing days', (tester) async {
+    await open(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Plan Name *'), 'Evening');
+    await tester.pump();
+    await tapNext(tester);
+    await enterField(tester, 'Price (₹) *', '900');
+    await tapNext(tester);
+    await tapText(tester, 'Court 1');
+    await tapText(tester, 'Weekends');
+    await tapText(tester, 'Add Time Slot');
+    await tester.tap(await reveal(tester, find.byTooltip('Duplicate this time slot')));
+    await tester.pumpAndSettle();
+    await reveal(tester, find.text('8:00 AM').first);
+    expect(find.text('7:00 AM'), findsWidgets);
+    expect(find.text('8:00 AM'), findsWidgets);
+    expect(find.byTooltip('Duplicate this time slot'), findsNWidgets(2));
+    // Weekends: only Sat and Sun are offered on the slot.
+    expect(find.text('Sat'), findsWidgets);
   });
 }

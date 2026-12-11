@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CalendarDays,
+  Copy,
   Eye,
   IndianRupee,
   MoreHorizontal,
@@ -272,6 +273,10 @@ export function PlanDetailsPage({ planId }: { planId: string }) {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem onClick={() => router.push(`/memberships/v1/plans/new?from=${plan.id}`)}>
+                    <Copy className="mr-2 h-4 w-4" />
+                    Create similar plan
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={toggleActive}>
                     <Power className="mr-2 h-4 w-4" />
                     {plan.isActive ? "Deactivate" : "Activate"}

@@ -1,5 +1,7 @@
 import '../../core/utils/batch_name.dart';
 import '../../shared/widgets/day_chip.dart';
+import '../../shared/widgets/day_preset_chips.dart';
+import '../../core/utils/slot_times.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,7 +37,11 @@ import 'plan_wizard.dart';
 /// same two calls the web makes — so a member who joins the plan is offered exactly those slots.
 /// Pops `true` once the plan exists.
 class MembershipPlanWizardScreen extends ConsumerStatefulWidget {
-  const MembershipPlanWizardScreen({super.key});
+  /// [copyFrom] starts the wizard from an existing plan ("Create similar"): the same description, category, type, price, duration,
+  /// fees, badge, courts, days and time slots, ready to change. Nothing is saved until Create Plan.
+  const MembershipPlanWizardScreen({super.key, this.copyFrom});
+
+  final MembershipPlan? copyFrom;
 
   @override
   ConsumerState<MembershipPlanWizardScreen> createState() => _MembershipPlanWizardScreenState();
@@ -75,6 +81,8 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
   bool _saving = false;
   String? _error;
 
+  /// Set when a save found another plan already carrying this exact full name (the name is unique per club).
+
   // A plan that was created but whose time slots only partly saved must not be created a second
   // time on retry (its name is unique) — remember what already exists and carry on from there.
   MembershipPlan? _createdPlan;
@@ -85,7 +93,66 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
   @override
   void initState() {
     super.initState();
+    final src = widget.copyFrom;
+    if (src != null) _applyCopy(src);
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadCourts());
+  }
+
+  /// The plan's own details, copied into the draft and the fields. Its courts and time slots follow once they are loaded.
+  void _applyCopy(MembershipPlan p) {
+    _d
+      ..name = p.name
+      ..description = p.description ?? ''
+      ..planType = p.planType == 'RECURRING' ? 'RECURRING' : 'TIME_BASED'
+      ..priceInr = p.priceInr
+      ..durationDays = p.durationDays
+      ..joiningFeeInr = p.joiningFeeInr ?? 0
+      ..securityDepositInr = p.securityDepositInr ?? 0
+      ..showBadge = p.badgeText != null && p.badgeText!.trim().isNotEmpty
+      ..badgeText = (p.badgeText != null && p.badgeText!.trim().isNotEmpty) ? p.badgeText! : 'Popular'
+      ..features = [...p.features];
+    if (p.category != null && planCategories.contains(p.category)) _d.category = p.category!;
+    _name.text = p.name;
+    _description.text = _d.description;
+    _badge.text = _d.badgeText;
+    _price.text = p.priceInr > 0 ? '${p.priceInr}' : '';
+    _joiningFee.text = _d.joiningFeeInr > 0 ? '${_d.joiningFeeInr}' : '';
+    _deposit.text = _d.securityDepositInr > 0 ? '${_d.securityDepositInr}' : '';
+    if (!durationPresets.any((x) => x.days == p.durationDays)) {
+      _customDurationOpen = true;
+      _customMonths.text = '${planMonths(p.durationDays)}';
+    }
+  }
+
+  /// Once the courts are known: the source plan's courts and time slots, and its name without the court part the app added.
+  void _applyCopySlots(MembershipPlan src, List<_CourtOption> courts, List<AssignableBatch> batches) {
+    final mine = [for (final b in batches) if (b.planId == src.id && courts.any((c) => c.id == b.courtId)) b];
+    final courtIds = <String>[];
+    for (final b in mine) {
+      if (!courtIds.contains(b.courtId)) courtIds.add(b.courtId);
+    }
+    String clock(String x) => x.length >= 5 ? x.substring(0, 5) : x;
+    _d.courtIds = courtIds;
+    _d.timeWindows = [
+      for (final b in mine)
+        PlanTimeWindow(
+          id: newPlanWindowId(),
+          courtId: b.courtId,
+          daysOfWeek: [...b.daysOfWeek]..sort(),
+          startTime: clock(b.startTime),
+          endTime: clock(b.endTime),
+          capacity: b.capacity,
+        ),
+    ];
+    final days = {for (final b in mine) ...b.daysOfWeek}.toList()..sort();
+    if (days.isNotEmpty) _d.playingDays = days;
+    final names = [for (final id in courtIds) courts.where((c) => c.id == id).firstOrNull?.name ?? ''];
+    final suffix = ' - ${names.map((n) => n.trim()).where((n) => n.isNotEmpty).join(', ')}';
+    if (suffix.length > 3 && src.name.endsWith(suffix)) {
+      final base = src.name.substring(0, src.name.length - suffix.length);
+      _d.name = base;
+      _name.text = base;
+    }
   }
 
   @override
@@ -142,6 +209,8 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
           _courts = courts;
           _existingPlans = plans;
           _existingBatches = batches;
+          final src = widget.copyFrom;
+          if (src != null) _applyCopySlots(src, courts, batches);
         });
       }
     } on AppException {
@@ -164,6 +233,8 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
     final errors = planFieldErrors(_step, _d);
     final dup = _duplicatePlan;
     if (_step == 2 && dup != null && !_planLocked) errors['timeWindows'] = duplicatePlanMessage(dup.name);
+    // A club can't have two plans with the same name (the database enforces it) — say so on the name instead of failing on save.
+    if (_step == 0 && !_planLocked && _nameTaken) errors['name'] = 'A plan with this name already exists. Give this plan a different name.';
     return errors;
   }
   String? _show(String field) => _touched.contains(field) ? _errors[field] : null;
@@ -309,7 +380,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Create Plan')),
+        appBar: AppBar(title: Text(widget.copyFrom == null ? 'Create Plan' : 'Create Similar Plan')),
         bottomNavigationBar: SafeArea(
           child: Container(
             padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.md),
@@ -462,11 +533,17 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
   // ── step 1 — Plan Details ──────────────────────────────────────────────
 
   /// What the plan is called: the typed name plus the court(s) chosen under Court Access.
-  String get _fullPlanName => planNameWithCourts(_d.name, [for (final id in _d.courtIds) _courts.where((c) => c.id == id).firstOrNull?.name ?? '']);
+  bool get _nameTaken => _fullPlanName.isNotEmpty && _existingPlans.any((x) => x.name.trim().toLowerCase() == _fullPlanName.toLowerCase());
+
+  String get _fullPlanName => _d.name.trim();
 
   List<Widget> _stepDetails(AppColorTokens tokens) {
     return [
       _heading('Plan Details', 'Enter the basic information for this membership plan.'),
+      if (widget.copyFrom != null) ...[
+        _banner('Starting from “${widget.copyFrom!.name}”. Change the name, then the price, days or time slots to make it a different plan.'),
+        const SizedBox(height: AppSpacing.md),
+      ],
       TextField(
         controller: _name,
         textCapitalization: TextCapitalization.words,
@@ -475,7 +552,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
           labelText: 'Plan Name *',
           hintText: 'Monthly Membership',
           errorText: _show('name'),
-          helperText: 'e.g. Monthly Membership, 3 Months Plan, Weekend Plan. The court you choose is added for you (Monthly Membership - Court A).',
+          helperText: 'e.g. Monthly Membership, 3 Months Plan, Weekend Plan.',
           helperMaxLines: 3,
         ),
       ),
@@ -492,28 +569,57 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
           alignLabelWithHint: true,
         ),
       ),
-      const SizedBox(height: AppSpacing.sm),
-      AppDropdown<String>(
-        initialValue: _d.category,
-        decoration: const InputDecoration(labelText: 'Plan Category', helperText: 'Choose a category to group this plan.'),
-        items: [for (final c in planCategories) DropdownMenuItem(value: c, child: Text(c))],
-        onChanged: (v) => setState(() => _d.category = v ?? _d.category),
-      ),
       const SizedBox(height: AppSpacing.md),
-      Text('Plan Badge', style: AppTypography.rowTitle(context)),
-      _hint("Shown as a small tag on this plan's card in the plan list."),
-      const SizedBox(height: AppSpacing.sm),
-      _switchRow('Show a badge on this plan', _d.showBadge, (v) => setState(() => _d.showBadge = v)),
-      if (_d.showBadge) ...[
-        const SizedBox(height: AppSpacing.sm),
-        TextField(
-          controller: _badge,
-          maxLength: 24,
-          onChanged: (v) => _typed(() => _d.badgeText = v),
-          decoration: const InputDecoration(labelText: 'Badge Text', hintText: 'Popular'),
-        ),
-      ],
+      _moreOptions(
+        key: 'plan-more-details',
+        title: 'More options',
+        summary: 'Category: ${_d.category} · Badge: ${_d.showBadge ? (_d.badgeText.trim().isEmpty ? 'Popular' : _d.badgeText.trim()) : 'none'}',
+        children: [
+          AppDropdown<String>(
+            initialValue: _d.category,
+            decoration: const InputDecoration(labelText: 'Plan Category', helperText: 'Choose a category to group this plan.'),
+            items: [for (final c in planCategories) DropdownMenuItem(value: c, child: Text(c))],
+            onChanged: (v) => setState(() => _d.category = v ?? _d.category),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text('Plan Badge', style: AppTypography.rowTitle(context)),
+          _hint("Shown as a small tag on this plan's card in the plan list."),
+          const SizedBox(height: AppSpacing.sm),
+          _switchRow('Show a badge on this plan', _d.showBadge, (v) => setState(() => _d.showBadge = v)),
+          if (_d.showBadge) ...[
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _badge,
+              maxLength: 24,
+              onChanged: (v) => _typed(() => _d.badgeText = v),
+              decoration: const InputDecoration(labelText: 'Badge Text', hintText: 'Popular'),
+            ),
+          ],
+        ],
+      ),
     ];
+  }
+
+  /// A closed-by-default section for the choices most plans leave alone. [summary] says what is set while it is closed; it opens by
+  /// itself when one of its fields has an error to show ([open]).
+  Widget _moreOptions({required String key, required String title, required String summary, required List<Widget> children, bool open = false}) {
+    final tokens = context.tokens;
+    return Container(
+      decoration: BoxDecoration(border: Border.all(color: tokens.borderColor), borderRadius: BorderRadius.circular(AppRadius.md)),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          key: ValueKey('$key-$open'),
+          initiallyExpanded: open,
+          tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          childrenPadding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          subtitle: Text(summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.caption(context)),
+          children: children,
+        ),
+      ),
+    );
   }
 
   // ── step 2 — Plan Configuration ────────────────────────────────────────
@@ -710,22 +816,33 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
         _note(Icons.credit_card_outlined, tokens.primary, 'One-time Payment',
             'Members pay the full membership amount once. The membership remains active until its expiry date.'),
       const SizedBox(height: AppSpacing.lg),
-      _moneyField(
-        controller: _joiningFee,
-        label: 'Joining Fee (Optional)',
-        hint: 'Enter joining fee',
-        helper: 'One-time fee charged during registration (e.g. ₹500).',
-        error: _show('joiningFeeInr'),
-        onChanged: (v) => _d.joiningFeeInr = v,
-      ),
-      const SizedBox(height: AppSpacing.md),
-      _moneyField(
-        controller: _deposit,
-        label: 'Security Deposit (Optional)',
-        hint: 'Enter security deposit',
-        helper: 'Refundable amount (e.g. ₹1,000).',
-        error: _show('securityDepositInr'),
-        onChanged: (v) => _d.securityDepositInr = v,
+      _moreOptions(
+        key: 'plan-more-fees',
+        title: 'Joining fee & security deposit',
+        summary: [
+          _d.joiningFeeInr > 0 ? 'Joining fee ₹${_d.joiningFeeInr}' : 'No joining fee',
+          _d.securityDepositInr > 0 ? 'Deposit ₹${_d.securityDepositInr}' : 'no deposit',
+        ].join(' · '),
+        open: _show('joiningFeeInr') != null || _show('securityDepositInr') != null,
+        children: [
+          _moneyField(
+            controller: _joiningFee,
+            label: 'Joining Fee (Optional)',
+            hint: 'Enter joining fee',
+            helper: 'One-time fee charged during registration (e.g. ₹500).',
+            error: _show('joiningFeeInr'),
+            onChanged: (v) => _d.joiningFeeInr = v,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _moneyField(
+            controller: _deposit,
+            label: 'Security Deposit (Optional)',
+            hint: 'Enter security deposit',
+            helper: 'Refundable amount (e.g. ₹1,000).',
+            error: _show('securityDepositInr'),
+            onChanged: (v) => _d.securityDepositInr = v,
+          ),
+        ],
       ),
       const SizedBox(height: AppSpacing.md),
       _banner(
@@ -784,6 +901,18 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
     if (picked == null) return;
     final text = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
     setState(() => start ? w.startTime = text : w.endTime = text);
+  }
+
+  /// A copy of [w] right after it (same length, same court and days), so a second slot the same day is one tap.
+  void _duplicateWindow(PlanTimeWindow w) {
+    final next = followingSlot(w.startTime, w.endTime);
+    setState(() {
+      final at = _d.timeWindows.indexWhere((x) => x.id == w.id);
+      _d.timeWindows.insert(
+        at < 0 ? _d.timeWindows.length : at + 1,
+        PlanTimeWindow(id: newPlanWindowId(), courtId: w.courtId, daysOfWeek: [...w.daysOfWeek], startTime: next.start, endTime: next.end, capacity: w.capacity),
+      );
+    });
   }
 
   void _addWindow() {
@@ -850,6 +979,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            DayPresetChips(selected: _d.playingDays, onPick: (days) => setState(() => _d.playingDays = [...days]..sort())),
             Wrap(
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
@@ -1005,6 +1135,12 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
                 ),
               ),
               IconButton(
+                key: ValueKey('duplicate-slot-${w.id}'),
+                tooltip: 'Duplicate this time slot',
+                onPressed: () => _duplicateWindow(w),
+                icon: Icon(Icons.copy_outlined, color: tokens.textSecondary),
+              ),
+              IconButton(
                 tooltip: 'Remove this time slot',
                 onPressed: () => setState(() => _d.timeWindows.removeWhere((x) => x.id == w.id)),
                 icon: Icon(Icons.delete_outline, color: tokens.textSecondary),
@@ -1117,7 +1253,11 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
     final selectedCourts = [for (final id in _d.courtIds) _courts.where((c) => c.id == id).firstOrNull].whereType<_CourtOption>().toList();
     final sports = {for (final c in selectedCourts) c.sportName}.join(', ');
     final days = [for (var i = 0; i < 7; i++) if (_d.playingDays.contains(i)) planDayAbbr[i]].join(', ');
-    final slotTimes = _d.timeWindows.map((w) => '${Formatters.time12h(w.startTime)} – ${Formatters.time12h(w.endTime)}').toList();
+    // One line per slot that says its own court and days too, so slots at the same hour on different courts are not identical lines.
+    final slotLines = [
+      for (final w in _d.timeWindows)
+        '${Formatters.time12h(w.startTime)} – ${Formatters.time12h(w.endTime)}\n${_courts.where((c) => c.id == w.courtId).firstOrNull?.name ?? 'Court'} · ${[for (var i = 0; i < 7; i++) if (w.daysOfWeek.contains(i)) planDayAbbr[i]].join(', ')}',
+    ];
     final priceText = recurring ? '${_inr(_d.priceInr)} / ${planPriceUnit(_d.durationDays)}' : _inr(_d.priceInr);
 
     return [
@@ -1161,7 +1301,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
         _kv('Sport', sports.isEmpty ? '-' : sports),
         _kv('Selected Courts', selectedCourts.isEmpty ? '-' : selectedCourts.map((c) => '${c.name} (${c.indoor ? 'Indoor' : 'Outdoor'})').join(', ')),
         _kv('Playing Days', days.isEmpty ? '-' : days),
-        _kv('Time Slots', slotTimes.isEmpty ? '-' : slotTimes.join('\n')),
+        _kv('Time Slots', slotLines.isEmpty ? '-' : slotLines.join('\n\n')),
       ]),
       _note(
         Icons.info_outline,
@@ -1183,7 +1323,17 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
         _kv(recurring ? 'Billing Interval' : 'Membership Duration',
             recurring ? planBillingIntervalLabel(_d.durationDays) : planWizardDurationLabel(_d.durationDays)),
         _kv('Court Access', selectedCourts.isEmpty ? '-' : selectedCourts.map((c) => c.name).join(', ')),
-        _kv('Playing Schedule', days.isEmpty || slotTimes.isEmpty ? '-' : '$days, ${slotTimes.join('; ')}'),
+        _kv(
+          'Playing Schedule',
+          _d.timeWindows.isEmpty
+              ? '-'
+              : planScheduleSummary(
+                  _d.timeWindows,
+                  _d.courtIds,
+                  (id) => _courts.where((c) => c.id == id).firstOrNull?.name ?? 'Court',
+                  Formatters.time12h,
+                ).join('\n'),
+        ),
         if (_d.joiningFeeInr > 0) _kv('Joining Fee', _inr(_d.joiningFeeInr)),
         if (_d.securityDepositInr > 0) _kv('Security Deposit', _inr(_d.securityDepositInr)),
       ], editable: false),

@@ -178,12 +178,41 @@ String newPlanWindowId() {
   return 'w-${DateTime.now().microsecondsSinceEpoch}-$_windowSeq';
 }
 
-/// The plan's name as everyone sees it: what the owner typed plus the court(s) it is for, added by the app ("Monthly Membership -
-/// Court A"), so the owner never types the court and two plans for different courts are told apart. A name that already ends with the
-/// court part is left alone, and with no court chosen yet it is just what was typed.
-String planNameWithCourts(String typed, List<String> courtNames) {
-  final base = typed.trim();
-  final courts = courtNames.map((n) => n.trim()).where((n) => n.isNotEmpty).join(', ');
-  if (base.isEmpty || courts.isEmpty) return base;
-  return base.endsWith(' - $courts') ? base : '$base - $courts';
+/// "Mon–Sat" for a run of three or more days in a row, otherwise the names ("Sat, Sun" stays as two names).
+String formatDayRuns(Iterable<int> days) {
+  final sorted = {...days}.toList()..sort();
+  final runs = <List<int>>[];
+  for (final d in sorted) {
+    if (runs.isNotEmpty && d == runs.last.last + 1) {
+      runs.last.add(d);
+    } else {
+      runs.add([d]);
+    }
+  }
+  return runs.map((r) => r.length >= 3 ? '${planDayAbbr[r.first]}–${planDayAbbr[r.last]}' : r.map((d) => planDayAbbr[d]).join(', ')).join(', ');
+}
+
+/// The Final Summary's Playing Schedule, one line per DISTINCT schedule: slots with the same days and hours (the same hour on three courts) are
+/// one line, not three identical ones. The courts are named only when a line does not apply to every selected court.
+List<String> planScheduleSummary(
+  List<PlanTimeWindow> windows,
+  List<String> selectedCourtIds,
+  String Function(String courtId) courtName,
+  String Function(String hhmm) fmtTime,
+) {
+  final groups = <String, ({List<int> days, String start, String end, List<String> courtIds})>{};
+  for (final w in windows) {
+    final days = [...w.daysOfWeek]..sort();
+    final key = '${days.join(',')}|${w.startTime}|${w.endTime}';
+    final g = groups.putIfAbsent(key, () => (days: days, start: w.startTime, end: w.endTime, courtIds: <String>[]));
+    if (!g.courtIds.contains(w.courtId)) g.courtIds.add(w.courtId);
+  }
+  return [
+    for (final g in groups.values)
+      () {
+        final base = '${formatDayRuns(g.days)} · ${fmtTime(g.start)} – ${fmtTime(g.end)}';
+        final every = selectedCourtIds.isNotEmpty && selectedCourtIds.every(g.courtIds.contains);
+        return every ? base : '$base (${g.courtIds.map(courtName).join(', ')})';
+      }(),
+  ];
 }

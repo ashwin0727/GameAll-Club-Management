@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/utils/plan_name.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/network/resilient.dart';
@@ -53,7 +54,7 @@ MembershipDetail fromDashboard(Map<String, dynamic> j) {
   return MembershipDetail(
     id: (j['id'] as String?) ?? '',
     ref: '',
-    planName: (j['planName'] as String?) ?? 'Membership',
+    planName: plainPlanName((j['planName'] as String?) ?? 'Membership'),
     venue: MembershipVenue(
       id: '',
       name: (j['venueName'] as String?) ?? 'Venue',

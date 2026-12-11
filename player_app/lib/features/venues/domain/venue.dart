@@ -1,3 +1,4 @@
+import '../../../core/utils/plan_name.dart';
 /// Which list of venues a page shows: every bookable venue, only those that have created membership plans, or only those that have
 /// created coaching programmes (see migration 0171, `list_public_venue_cards`).
 enum VenueKind {
@@ -114,7 +115,7 @@ class Venue {
       photos: names(json['photos']),
       courtCount: (json['courtCount'] as num?)?.toInt() ?? 0,
       minCourtPriceInr: _price(json['minCourtPriceInr']),
-      planNames: names(memberships['names']),
+      planNames: [for (final n in names(memberships['names'])) plainPlanName(n)],
       planCount: (memberships['count'] as num?)?.toInt() ?? 0,
       minPlanPriceInr: _price(memberships['minPriceInr']),
       programNames: names(coaching['names']),

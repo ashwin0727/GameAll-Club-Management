@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -12,6 +13,7 @@ import {
   CalendarClock,
   Check,
   Clock,
+  Copy,
   Eye,
   GraduationCap,
   ImagePlus,
@@ -31,6 +33,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
+import { DayShortcutChips } from "@/components/shared/day-shortcut-chips";
 import { ToggleSwitch } from "@/features/bookings/components/toggle-switch";
 import { usePermissionContext } from "@/features/auth/context/permission-provider";
 import { PermissionDenied } from "@/features/staff/components/permission-denied";
@@ -51,8 +55,10 @@ import {
   SESSIONS_PER_WEEK,
   SKILL_LEVELS,
   batchDraftError,
+  programSeedFromDetail,
   programStructurePresetsForSport,
   useProgramWizardForm,
+  type ProgramSeed,
 } from "@/features/coaching/components/use-program-wizard-form";
 import { cn } from "@/lib/utils";
 
@@ -117,13 +123,31 @@ function Field({ label, hint, required, children }: { label: string; hint?: stri
  * (`create-plan-wizard-page.tsx`): stepper | fields | live preview grid, all state in
  * `useProgramWizardForm`, submitted atomically via `createProgramFull`.
  */
-export function ProgramWizardPage() {
+export function ProgramWizardPage({ copyFromProgramId = null }: { copyFromProgramId?: string | null }) {
+  // "Create similar": the program to start from is read first, so the wizard opens already filled in (and never flashes a blank form).
+  const source = useQuery({
+    queryKey: ["coaching-program", copyFromProgramId],
+    enabled: Boolean(copyFromProgramId),
+    queryFn: () => getCoachingService().getProgram(copyFromProgramId!),
+  });
+  if (copyFromProgramId && source.isLoading) {
+    return (
+      <div className="space-y-4" aria-busy="true">
+        <Skeleton className="h-10 w-72" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+  return <ProgramWizard key={source.data?.id ?? "new"} seed={source.data ? programSeedFromDetail(source.data) : undefined} copyName={source.data?.name ?? null} />;
+}
+
+function ProgramWizard({ seed, copyName }: { seed?: ProgramSeed; copyName: string | null }) {
   const perms = usePermissionContext();
   // Online payment collection is part of the Advanced plan; on Basic every program is collected offline.
   const onlineOk = perms ? perms.planHasFeature("AUTOPAY") : true;
   const router = useRouter();
   const facilityId = perms?.facilityId ?? null;
-  const form = useProgramWizardForm(facilityId);
+  const form = useProgramWizardForm(facilityId, seed);
   useEffect(() => {
     if (!onlineOk && form.paymentMode !== "OFFLINE") form.setPaymentMode("OFFLINE");
   }, [onlineOk, form]);
@@ -207,6 +231,11 @@ export function ProgramWizardPage() {
         <Card className="space-y-5 p-5">
           {form.step === "Basic Information" && (
             <>
+              {copyName && (
+                <p className="rounded-lg bg-blue-500/10 p-3 text-xs text-foreground/80">
+                  Starting from “{copyName}”. Change the name, then anything else that is different. The batches are on the Batches step.
+                </p>
+              )}
               <Field label="Program Name" required>
                 <Input value={form.name} onChange={(e) => form.setName(e.target.value)} placeholder="e.g. Junior Badminton Academy" />
               </Field>
@@ -416,43 +445,49 @@ export function ProgramWizardPage() {
                   <div key={i} className="space-y-4 rounded-xl border border-border p-4" data-testid={`batch-section-${i}`}>
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-semibold">{i === 0 ? "Batch 1" : `Batch ${i + 1}`}</h3>
-                      {/* The default batch can't be removed; every later one can. */}
-                      {i > 0 && (
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          aria-label={`Delete batch ${i + 1}`}
-                          onClick={() => form.removeBatch(i)}
-                          className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-destructive hover:bg-destructive/10"
+                          aria-label={`Duplicate batch ${i + 1}`}
+                          title="Duplicate this batch (the next hour, same days, court and coach)"
+                          onClick={() => form.duplicateBatch(i)}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                         >
-                          <Trash2 className="h-4 w-4" aria-hidden /> Delete
+                          <Copy className="h-4 w-4" aria-hidden />
                         </button>
-                      )}
+                        {/* The default batch can't be removed; every later one can. */}
+                        {i > 0 && (
+                          <button
+                            type="button"
+                            aria-label={`Delete batch ${i + 1}`}
+                            title="Delete this batch"
+                            onClick={() => form.removeBatch(i)}
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden />
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <Field label="Batch Name" required>
                       <Input id={days} value={b.name} onChange={(e) => form.updateBatch(i, { name: e.target.value })} placeholder="e.g. Morning Batch" />
                     </Field>
-                    <Field label="Coaching Days Per Week" required hint={`Select exactly ${form.sessionsPerWeek} ${form.sessionsPerWeek === 1 ? "day" : "days"}, to match Sessions Per Week.`}>
-                      <div className="flex flex-wrap gap-2">
-                        {DAY_LABELS_SHORT.map((d, di) => (
-                          <Chip
-                            key={d}
-                            label={d}
-                            selected={b.daysOfWeek.includes(di)}
-                            onToggle={() => form.updateBatch(i, { daysOfWeek: b.daysOfWeek.includes(di) ? b.daysOfWeek.filter((x) => x !== di) : [...b.daysOfWeek, di].sort() })}
-                          />
-                        ))}
+                    {/* When and where, each with its own label; then which days, each day its own switch. */}
+                    <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+                      <div className="space-y-1">
+                        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          <Clock className="h-3.5 w-3.5" aria-hidden /> Time
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <TimeField ariaLabel={`Start time, batch ${i + 1}`} value={b.startTime} onChange={(v) => form.updateBatch(i, { startTime: v })} />
+                          <span className="text-sm text-muted-foreground" aria-hidden>
+                            to
+                          </span>
+                          <TimeField ariaLabel={`End time, batch ${i + 1}`} value={b.endTime} onChange={(v) => form.updateBatch(i, { endTime: v })} />
+                        </div>
                       </div>
-                    </Field>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <Field label="Start Time" required>
-                        <TimeField ariaLabel={`Start time, batch ${i + 1}`} value={b.startTime} onChange={(v) => form.updateBatch(i, { startTime: v })} />
-                      </Field>
-                      <Field label="End Time" required>
-                        <TimeField ariaLabel={`End time, batch ${i + 1}`} value={b.endTime} onChange={(v) => form.updateBatch(i, { endTime: v })} />
-                      </Field>
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <Field label="Court" required>
+                      <div className="min-w-[10rem] flex-1 space-y-1">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Court</p>
                         <Select value={b.courtId} onValueChange={(v) => form.updateBatch(i, { courtId: v })}>
                           <SelectTrigger aria-label={`Court, batch ${i + 1}`}>
                             <SelectValue placeholder="Select a court" />
@@ -465,8 +500,9 @@ export function ProgramWizardPage() {
                             ))}
                           </SelectContent>
                         </Select>
-                      </Field>
-                      <Field label="Coach">
+                      </div>
+                      <div className="min-w-[10rem] flex-1 space-y-1">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Coach</p>
                         <Select value={b.coachId} onValueChange={(v) => form.updateBatch(i, { coachId: v })}>
                           <SelectTrigger aria-label={`Coach, batch ${i + 1}`}>
                             <SelectValue placeholder="Select a coach" />
@@ -479,7 +515,38 @@ export function ProgramWizardPage() {
                             ))}
                           </SelectContent>
                         </Select>
-                      </Field>
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        Coaching days · pick exactly {form.sessionsPerWeek} (matches Sessions Per Week)
+                      </p>
+                      <DayShortcutChips
+                        className="mb-2"
+                        selected={b.daysOfWeek}
+                        exactly={form.sessionsPerWeek}
+                        onPick={(days) => form.updateBatch(i, { daysOfWeek: days })}
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        {DAY_LABELS_SHORT.map((d, di) => {
+                          const on = b.daysOfWeek.includes(di);
+                          return (
+                            <button
+                              key={d}
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => form.updateBatch(i, { daysOfWeek: on ? b.daysOfWeek.filter((x) => x !== di) : [...b.daysOfWeek, di].sort() })}
+                              className={cn(
+                                "flex h-8 min-w-[3.25rem] items-center justify-center gap-1 rounded-md border px-2 text-xs font-semibold transition-colors",
+                                on ? "border-success bg-success/10 text-success" : "border-input text-muted-foreground hover:bg-accent/30",
+                              )}
+                            >
+                              {on && <Check className="h-3 w-3" strokeWidth={3.5} aria-hidden />}
+                              {d}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                     {error && (
                       <p role="alert" className="text-xs text-destructive">

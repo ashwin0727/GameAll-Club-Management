@@ -3,6 +3,7 @@
 // membership, more than one coaching enrolment and several guest bookings, at several clubs.
 
 import '../../venues/domain/venue.dart' show rupees;
+import '../../../core/utils/plan_name.dart';
 
 const _weekdayShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -52,7 +53,7 @@ class ActiveMembership {
   factory ActiveMembership.fromJson(Map<String, dynamic> json) =>
       ActiveMembership(
         id: json['id'] as String,
-        planName: (json['planName'] as String?) ?? 'Membership',
+        planName: plainPlanName((json['planName'] as String?) ?? 'Membership'),
         venueName: (json['venueName'] as String?) ?? '',
         batchName: json['batchName'] as String?,
         days: [

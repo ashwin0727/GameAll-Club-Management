@@ -12,6 +12,7 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_dropdown.dart';
 import '../authentication/session_controller.dart';
 import 'program_wizard.dart';
+import '../../shared/widgets/day_preset_chips.dart';
 
 const _dayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const _dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -185,6 +186,15 @@ class _BatchFormState extends ConsumerState<_BatchForm> {
           const SizedBox(height: AppSpacing.md),
           TextField(controller: _name, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Batch name', hintText: 'e.g. Evening Batch')),
           const SizedBox(height: AppSpacing.sm),
+          DayPresetChips(
+            selected: _days,
+            exactly: widget.program.sessionsPerWeek,
+            onPick: (days) => setState(() {
+              _days
+                ..clear()
+                ..addAll(days);
+            }),
+          ),
           Wrap(
             spacing: AppSpacing.xs,
             runSpacing: AppSpacing.xs,

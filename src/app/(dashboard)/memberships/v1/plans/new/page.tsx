@@ -8,10 +8,11 @@ export const metadata: Metadata = {
 };
 
 // Sits under Membership Plans: /memberships/v1/plans lists them, this creates a new one.
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+  const { from } = await searchParams;
   const profile = await getCurrentProfile();
   if (!profile || !(await hasDashboardAccess(profile))) {
     redirect("/dashboard");
   }
-  return <CreatePlanWizardPage />;
+  return <CreatePlanWizardPage copyFromPlanId={from ?? null} />;
 }

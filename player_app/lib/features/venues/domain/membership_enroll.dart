@@ -1,3 +1,4 @@
+import '../../../core/utils/plan_name.dart';
 /// What the Enroll Membership page shows for one venue (`get_public_membership_enroll`, migration 0175).
 class EnrollInfo {
   const EnrollInfo({
@@ -175,7 +176,7 @@ class EnrollPlan {
 
     return EnrollPlan(
       id: (json['id'] as String?) ?? '',
-      name: (json['name'] as String?) ?? '',
+      name: plainPlanName((json['name'] as String?) ?? ''),
       priceInr: (json['priceInr'] as num?)?.toInt() ?? 0,
       durationDays: (json['durationDays'] as num?)?.toInt() ?? 30,
       description: clean(json['description']),
@@ -260,7 +261,7 @@ class ExistingMembership {
     Map<String, dynamic> json,
   ) => ExistingMembership(
     id: (json['membershipId'] as String?) ?? '',
-    planName: (json['planName'] as String?) ?? 'Membership',
+    planName: plainPlanName((json['planName'] as String?) ?? 'Membership'),
     endDate: DateTime.tryParse((json['endDate'] as String?) ?? ''),
     autoRenew: json['autoRenew'] == true,
     slots: [

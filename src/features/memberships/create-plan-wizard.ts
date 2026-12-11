@@ -150,13 +150,94 @@ export function composeFeatures(draft: Pick<PlanWizardDraft, "features">): strin
 }
 
 /**
- * The plan's name as everyone sees it: what the owner typed plus the court(s) it is for, added by the app ("Monthly Membership -
- * Court A"), so the owner never types the court and two plans for different courts are told apart. A name that already ends with the
- * court part is left alone, and with no court chosen yet it is just what was typed.
+ * "Create similar": the draft a new plan starts from when it is copied from `plan`. Everything is carried over except what makes it a
+ * different plan — the owner changes the name, price, days, hours or court. The court part the app added to the name is taken off, so the
+ * owner edits the plain name, and the source plan's active time slots come with it as editable windows.
  */
-export function planNameWithCourts(typed: string, courtNames: readonly string[]): string {
-  const base = typed.trim();
-  const courts = courtNames.map((n) => n.trim()).filter(Boolean).join(", ");
-  if (!base || !courts) return base;
-  return base.endsWith(` - ${courts}`) ? base : `${base} - ${courts}`;
+export function draftFromPlan(
+  plan: {
+    name: string;
+    description: string | null;
+    category: string | null;
+    planType: "TIME_BASED" | "RECURRING";
+    priceInr: number;
+    durationDays: number;
+    joiningFeeInr: number | null;
+    securityDepositInr: number | null;
+    badgeText: string | null;
+    features: string[];
+  },
+  slots: { courtId: string; daysOfWeek: number[]; startTime: string; endTime: string; capacity: number }[],
+  courtName: (courtId: string) => string | undefined,
+  newId: () => string,
+): Partial<PlanWizardDraft> {
+  const clock = (t: string) => (t.length >= 5 ? t.slice(0, 5) : t);
+  const courtIds: string[] = [];
+  for (const s of slots) if (!courtIds.includes(s.courtId)) courtIds.push(s.courtId);
+  const suffix = ` - ${courtIds.map((id) => (courtName(id) ?? "").trim()).filter(Boolean).join(", ")}`;
+  const name = suffix.length > 3 && plan.name.endsWith(suffix) ? plan.name.slice(0, -suffix.length) : plan.name;
+  const days = [...new Set(slots.flatMap((s) => s.daysOfWeek))].sort((a, b) => a - b);
+  const badge = plan.badgeText?.trim() ?? "";
+  return {
+    name,
+    description: plan.description ?? "",
+    planType: plan.planType,
+    category: plan.category && PLAN_CATEGORIES.includes(plan.category) ? plan.category : PLAN_CATEGORIES[0]!,
+    priceInr: plan.priceInr,
+    durationDays: plan.durationDays,
+    joiningFeeInr: plan.joiningFeeInr ?? 0,
+    securityDepositInr: plan.securityDepositInr ?? 0,
+    showBadge: badge.length > 0,
+    badgeText: badge.length > 0 ? badge : "Popular",
+    features: [...plan.features],
+    courtIds,
+    ...(days.length > 0 ? { playingDays: days } : {}),
+    timeWindows: slots.map((s) => ({
+      id: newId(),
+      courtId: s.courtId,
+      daysOfWeek: [...s.daysOfWeek].sort((a, b) => a - b),
+      startTime: clock(s.startTime),
+      endTime: clock(s.endTime),
+      capacity: s.capacity,
+    })),
+  };
+}
+
+const SUMMARY_DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "Mon–Sat" for a run of three or more days in a row, otherwise the names ("Sat, Sun" stays as two names). */
+export function formatDayRuns(days: readonly number[]): string {
+  const sorted = [...new Set(days)].sort((a, b) => a - b);
+  const runs: number[][] = [];
+  for (const d of sorted) {
+    const last = runs[runs.length - 1];
+    if (last && d === last[last.length - 1]! + 1) last.push(d);
+    else runs.push([d]);
+  }
+  return runs.map((r) => (r.length >= 3 ? `${SUMMARY_DAY_NAMES[r[0]!]}–${SUMMARY_DAY_NAMES[r[r.length - 1]!]}` : r.map((d) => SUMMARY_DAY_NAMES[d]).join(", "))).join(", ");
+}
+
+/**
+ * The Final Summary's Playing Schedule, one line per DISTINCT schedule: slots with the same days and hours (the same hour on three courts) are one
+ * line, not three identical ones. The courts are named only when a line does not apply to every selected court.
+ */
+export function planScheduleSummary(
+  windows: readonly PlanTimeWindow[],
+  selectedCourtIds: readonly string[],
+  courtName: (courtId: string) => string,
+  fmtTime: (hhmm: string) => string,
+): string[] {
+  const groups = new Map<string, { days: number[]; start: string; end: string; courtIds: string[] }>();
+  for (const w of windows) {
+    const days = [...w.daysOfWeek].sort((a, b) => a - b);
+    const key = `${days.join(",")}|${w.startTime}|${w.endTime}`;
+    const g = groups.get(key) ?? { days, start: w.startTime, end: w.endTime, courtIds: [] };
+    if (!g.courtIds.includes(w.courtId)) g.courtIds.push(w.courtId);
+    groups.set(key, g);
+  }
+  return [...groups.values()].map((g) => {
+    const base = `${formatDayRuns(g.days)} · ${fmtTime(g.start)} – ${fmtTime(g.end)}`;
+    const everyCourt = selectedCourtIds.length > 0 && selectedCourtIds.every((id) => g.courtIds.includes(id));
+    return everyCourt ? base : `${base} (${g.courtIds.map(courtName).join(", ")})`;
+  });
 }

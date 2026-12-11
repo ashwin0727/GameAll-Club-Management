@@ -23,6 +23,8 @@ import 'student_dates.dart';
 import 'coaching_program_form_screen.dart';
 import 'program_batch_sheet.dart';
 import 'program_lifecycle.dart';
+import 'coaching_program_wizard_screen.dart';
+import '../../core/routing/page_transitions.dart';
 
 /// Coaching → Program detail — mirrors
 /// src/features/coaching/components/program-details-page.tsx.
@@ -113,6 +115,14 @@ class _CoachingProgramDetailScreenState extends ConsumerState<CoachingProgramDet
     }
   }
 
+  /// Opens the Create Program wizard already filled in from this program; the lists behind refresh if one gets created.
+  Future<void> _createSimilar() async {
+    final created = await Navigator.of(context).push<bool>(
+      AppPageRoute(builder: (_) => CoachingProgramWizardScreen(copyFrom: _program)),
+    );
+    if (created == true) _changed = true;
+  }
+
   Future<void> _edit() async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => CoachingProgramFormScreen(existing: _program)),
@@ -146,6 +156,7 @@ class _CoachingProgramDetailScreenState extends ConsumerState<CoachingProgramDet
                   onPressed: _busy ? null : () => _lifecycle(action),
                   child: Text(action == ProgramLifecycleAction.start ? 'Start' : 'End'),
                 ),
+              IconButton(tooltip: 'Create similar program', icon: const Icon(Icons.copy_outlined), onPressed: _busy ? null : _createSimilar),
               IconButton(tooltip: 'Edit', icon: const Icon(Icons.edit_outlined), onPressed: _edit),
               // Only a program nobody has joined can be deleted.
               if (_program!.activeStudents == 0)

@@ -2,6 +2,7 @@
 library;
 
 import '../../core/utils/batch_name.dart';
+import '../../core/utils/plan_name.dart';
 
 /// Matches the DB `membership_status` enum exactly (raw status, before the
 /// date-derived display status in ../features/memberships/membership_status.dart
@@ -92,7 +93,7 @@ class MembershipPlan {
     return MembershipPlan(
       id: json['id'] as String,
       facilityId: json['facility_id'] as String,
-      name: json['name'] as String,
+      name: plainPlanName(json['name'] as String),
       priceInr: (json['price_inr'] as num).toInt(),
       durationDays: (json['duration_days'] as num).toInt(),
       features: (json['features'] as List<dynamic>? ?? const []).cast<String>(),
@@ -177,7 +178,7 @@ class Membership {
       // A self-contained membership (created via create_membership_full) has
       // no plan_id — the RPC returns it as null.
       planId: json['plan_id'] as String? ?? '',
-      planName: planName ?? (json['plan_name'] as String? ?? ''),
+      planName: plainPlanName(planName ?? (json['plan_name'] as String? ?? '')),
       status: membershipStatusFromDb(json['status'] as String? ?? 'active'),
       startDate: DateTime.parse(json['start_date'] as String),
       endDate: DateTime.parse(json['end_date'] as String),
@@ -240,7 +241,7 @@ class FacilityMemberRow {
       email: json['email'] as String?,
       membershipId: json['membership_id'] as String?,
       planId: json['plan_id'] as String?,
-      planName: json['plan_name'] as String?,
+      planName: (json['plan_name'] as String?) == null ? null : plainPlanName(json['plan_name'] as String),
       startDate: json['start_date'] != null ? DateTime.parse(json['start_date'] as String) : null,
       endDate: json['end_date'] != null ? DateTime.parse(json['end_date'] as String) : null,
       status: json['status'] != null ? membershipStatusFromDb(json['status'] as String) : null,
@@ -643,7 +644,7 @@ class MembershipListRow {
       memberPhone: json['member_phone'] as String? ?? '',
       memberEmail: json['member_email'] as String?,
       planId: json['plan_id'] as String?,
-      planName: json['plan_name'] as String? ?? 'Membership',
+      planName: plainPlanName(json['plan_name'] as String? ?? 'Membership'),
       monthlyPriceInr: (json['monthly_price_inr'] as num?)?.toInt() ?? 0,
       status: membershipListStatusFromDb(json['display_status'] as String? ?? 'active'),
       startDate: DateTime.parse(json['start_date'] as String),

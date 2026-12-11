@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  planNameWithCourts,
   composeFeatures,
+  draftFromPlan,
+  formatDayRuns,
+  planScheduleSummary,
   fieldErrors,
   findOverlap,
   furthestReachableStep,
@@ -144,17 +146,71 @@ describe("composeFeatures", () => {
   });
 });
 
-describe('planNameWithCourts', () => {
-  it('adds the court to what was typed', () => {
-    expect(planNameWithCourts('Monthly Membership', ['Court A'])).toBe('Monthly Membership - Court A');
-    expect(planNameWithCourts('  Monthly Membership ', ['Court B'])).toBe('Monthly Membership - Court B');
+describe("draftFromPlan (Create similar)", () => {
+  const plan = {
+    name: "Monthly Membership - Court 1",
+    description: "Regular play",
+    category: "Premium Membership",
+    planType: "TIME_BASED" as const,
+    priceInr: 2500,
+    durationDays: 30,
+    joiningFeeInr: 500,
+    securityDepositInr: null,
+    badgeText: "Best Deal",
+    features: ["Free towel"],
+  };
+  const slots = [{ courtId: "c1", daysOfWeek: [5, 1, 3], startTime: "07:00:00", endTime: "08:00:00", capacity: 999 }];
+  let n = 0;
+  const copy = () => draftFromPlan(plan, slots, (id) => (id === "c1" ? "Court 1" : undefined), () => `w${++n}`);
+
+  it("carries the plan over, with the court part taken off the name", () => {
+    const d = copy();
+    expect(d.name).toBe("Monthly Membership");
+    expect(d).toMatchObject({ priceInr: 2500, durationDays: 30, joiningFeeInr: 500, securityDepositInr: 0, category: "Premium Membership", showBadge: true, badgeText: "Best Deal" });
+    expect(d.features).toEqual(["Free towel"]);
   });
-  it('lists several courts, skips blanks, and leaves a name that already has them alone', () => {
-    expect(planNameWithCourts('Weekend Plan', ['Court A', '', 'Court B'])).toBe('Weekend Plan - Court A, Court B');
-    expect(planNameWithCourts('Monthly Membership - Court A', ['Court A'])).toBe('Monthly Membership - Court A');
+
+  it("brings the plan's courts, days and time slots as editable windows", () => {
+    const d = copy();
+    expect(d.courtIds).toEqual(["c1"]);
+    expect(d.playingDays).toEqual([1, 3, 5]);
+    expect(d.timeWindows).toHaveLength(1);
+    expect(d.timeWindows![0]).toMatchObject({ courtId: "c1", daysOfWeek: [1, 3, 5], startTime: "07:00", endTime: "08:00", capacity: 999 });
   });
-  it('is just the typed name until a court is chosen, and empty when nothing was typed', () => {
-    expect(planNameWithCourts('Monthly Membership', [])).toBe('Monthly Membership');
-    expect(planNameWithCourts('', ['Court A'])).toBe('');
+
+  it("leaves a name that has no court part alone, and falls back for an unknown category or no badge", () => {
+    const d = draftFromPlan({ ...plan, name: "Weekend Plan", category: "Something Else", badgeText: null }, [], () => undefined, () => "x");
+    expect(d.name).toBe("Weekend Plan");
+    expect(d.category).toBe("Regular Membership");
+    expect(d.showBadge).toBe(false);
+    expect(d.timeWindows).toEqual([]);
+    expect(d.playingDays).toBeUndefined(); // no slots → the wizard's own Mon–Fri default stays
+  });
+});
+
+describe("planScheduleSummary (Final Summary)", () => {
+  const w = (id: string, courtId: string, startTime = "07:00", endTime = "08:00", daysOfWeek = [1, 2, 3, 4, 5, 6]): PlanTimeWindow => ({ id, courtId, daysOfWeek, startTime, endTime, capacity: 999 });
+  const name = (id: string) => `Court ${id}`;
+  const fmt = (t: string) => t;
+
+  it("shows the same hours on every court once, not once per court", () => {
+    const lines = planScheduleSummary([w("a", "1"), w("b", "2"), w("c", "3")], ["1", "2", "3"], name, fmt);
+    expect(lines).toEqual(["Mon–Sat · 07:00 – 08:00"]);
+  });
+
+  it("names the courts only when a line does not cover all of them", () => {
+    const lines = planScheduleSummary([w("a", "1"), w("b", "2"), w("c", "2", "18:00", "19:00")], ["1", "2"], name, fmt);
+    expect(lines).toEqual(["Mon–Sat · 07:00 – 08:00", "Mon–Sat · 18:00 – 19:00 (Court 2)"]);
+  });
+
+  it("keeps different days as different lines", () => {
+    const lines = planScheduleSummary([w("a", "1"), w("b", "1", "07:00", "08:00", [0, 6])], ["1"], name, fmt);
+    expect(lines).toEqual(["Mon–Sat · 07:00 – 08:00", "Sun, Sat · 07:00 – 08:00"]);
+  });
+
+  it("writes runs of days as a range, and none when there are no slots", () => {
+    expect(formatDayRuns([1, 2, 3])).toBe("Mon–Wed");
+    expect(formatDayRuns([1, 3, 5])).toBe("Mon, Wed, Fri");
+    expect(planScheduleSummary([], ["1"], name, fmt)).toEqual([]);
   });
 });

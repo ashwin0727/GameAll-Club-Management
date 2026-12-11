@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ServiceError } from "@/services/shared/service-error";
 import { getCoachingService } from "@/services/coaching";
-import type { CreateProgramInput, DraftProgramBatch, ProgramFeeType, ProgramPaymentMode, ProgramType } from "@/features/coaching/types";
+import type { CreateProgramInput, DraftProgramBatch, ProgramDetail, ProgramFeeType, ProgramPaymentMode, ProgramType } from "@/features/coaching/types";
+import { followingSlot } from "@/features/memberships/day-shortcuts";
 
 export const PROGRAM_STEPS = ["Basic Information", "Program Details", "Batches", "Pricing & Settings", "Review & Create"] as const;
 export type ProgramStep = (typeof PROGRAM_STEPS)[number];
@@ -77,6 +78,95 @@ export function emptyBatchDraft(): BatchDraft {
   return { name: "", daysOfWeek: [], startTime: "16:00", endTime: "17:00", courtId: "", coachId: "" };
 }
 
+/**
+ * A copy of `b` for "Duplicate batch": same days, court and coach, in the slot that follows it (same length), named "<name> 2" — so a
+ * second batch the same day is one click and only the name may need a touch. (A repeated name is a clash, so the copy never repeats it.)
+ */
+export function duplicateBatchDraft(b: BatchDraft): BatchDraft {
+  const next = followingSlot(b.startTime, b.endTime);
+  const name = b.name.trim();
+  return { ...b, daysOfWeek: [...b.daysOfWeek], name: name ? `${name} 2` : "", startTime: next.start, endTime: next.end };
+}
+
+/** What "Create similar" starts the wizard from — only what is set is used; everything else keeps the wizard's own default. */
+export interface ProgramSeed {
+  name?: string;
+  description?: string;
+  facilitySportId?: string;
+  programType?: ProgramType;
+  ageGroup?: string;
+  level?: string;
+  highlights?: string[];
+  sessionDuration?: string;
+  sessionDurationCustomMinutes?: string;
+  sessionsPerWeek?: number;
+  durationWeeks?: string;
+  customWeeks?: string;
+  maxCapacity?: string;
+  minCapacity?: string;
+  sessionFormat?: string;
+  batches?: BatchDraft[];
+  programFee?: string;
+  paymentMode?: ProgramPaymentMode;
+  feeType?: ProgramFeeType;
+  earlyBirdDiscount?: string;
+  taxApplicable?: boolean;
+  taxPercent?: string;
+  paymentNotes?: string;
+  allowWaitlist?: boolean;
+  allowTrialSession?: boolean;
+  autoEnrollNextBatch?: boolean;
+  sendNotifications?: boolean;
+  visibleInBooking?: boolean;
+}
+
+/**
+ * The seed for a copy of `p`. Left out on purpose: the image, the start date (a copy starts today), the early-bird end date and the
+ * enrollment deadline (both are dates that have usually passed by now), and the program's students (they stay on the original).
+ */
+export function programSeedFromDetail(p: ProgramDetail): ProgramSeed {
+  const minutes = p.defaultDurationMinutes;
+  const presetMinutes = SESSION_DURATIONS.some((d) => d.value === String(minutes));
+  const weeks = p.sessionCount && p.sessionsPerWeek ? Math.round(p.sessionCount / p.sessionsPerWeek) : 0;
+  const presetWeeks = PROGRAM_DURATIONS.some((d) => d.value === String(weeks));
+  const activeBatches = p.batches.filter((b) => b.status === "ACTIVE");
+  return {
+    name: p.name,
+    description: p.description ?? "",
+    facilitySportId: p.facilitySportId ?? "",
+    programType: p.programType,
+    ageGroup: p.ageGroup,
+    level: p.level,
+    highlights: [...p.programStructure],
+    ...(minutes > 0 ? (presetMinutes ? { sessionDuration: String(minutes) } : { sessionDuration: "custom", sessionDurationCustomMinutes: String(minutes) }) : {}),
+    ...(p.sessionsPerWeek ? { sessionsPerWeek: p.sessionsPerWeek } : {}),
+    ...(weeks > 0 ? (presetWeeks ? { durationWeeks: String(weeks) } : { durationWeeks: "custom", customWeeks: String(weeks) }) : {}),
+    maxCapacity: p.defaultCapacity > 0 ? String(p.defaultCapacity) : undefined,
+    minCapacity: p.minCapacity ? String(p.minCapacity) : "",
+    sessionFormat: p.sessionFormat ?? "",
+    batches: activeBatches.map((b) => ({
+      name: b.name,
+      daysOfWeek: [...b.daysOfWeek].sort((a, c) => a - c),
+      startTime: b.startTime.slice(0, 5),
+      endTime: b.endTime.slice(0, 5),
+      courtId: b.courtId,
+      coachId: b.coachId ?? "",
+    })),
+    programFee: p.defaultPriceMinor ? String(Math.round(p.defaultPriceMinor / 100)) : "",
+    paymentMode: p.paymentMode,
+    feeType: p.feeType,
+    earlyBirdDiscount: p.earlyBirdDiscountMinor ? String(Math.round(p.earlyBirdDiscountMinor / 100)) : "",
+    taxApplicable: (p.taxPercent ?? 0) > 0,
+    ...((p.taxPercent ?? 0) > 0 ? { taxPercent: String(p.taxPercent) } : {}),
+    paymentNotes: p.paymentNotes ?? "",
+    allowWaitlist: p.allowWaitlist,
+    allowTrialSession: p.allowTrialSession,
+    autoEnrollNextBatch: p.autoEnrollNextBatch,
+    sendNotifications: p.sendNotifications,
+    visibleInBooking: p.visibleInBooking,
+  };
+}
+
 /** Everything a batch needs before the program can be created. */
 export function isBatchComplete(b: BatchDraft): boolean {
   return b.name.trim() !== "" && b.daysOfWeek.length > 0 && Boolean(b.courtId) && b.endTime > b.startTime;
@@ -146,58 +236,58 @@ export function addWeeksIso(iso: string, weeks: number): string {
  * component just renders fields off it rather than each step owning its own state (this program
  * is a single atomic create, unlike Add Coach's page-vs-sheet reuse need).
  */
-export function useProgramWizardForm(facilityId: string | null) {
+export function useProgramWizardForm(facilityId: string | null, seed?: ProgramSeed) {
   const [step, setStep] = useState<ProgramStep>("Basic Information");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Step 1 — Basic Information
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [facilitySportId, setFacilitySportId] = useState("");
-  const [programType, setProgramType] = useState<ProgramType>("GROUP");
-  const [ageGroup, setAgeGroup] = useState("11-14");
-  const [level, setLevel] = useState("Beginner");
-  const [highlights, setHighlights] = useState<string[]>([]);
+  const [name, setName] = useState(seed?.name ?? "");
+  const [description, setDescription] = useState(seed?.description ?? "");
+  const [facilitySportId, setFacilitySportId] = useState(seed?.facilitySportId ?? "");
+  const [programType, setProgramType] = useState<ProgramType>(seed?.programType ?? "GROUP");
+  const [ageGroup, setAgeGroup] = useState(seed?.ageGroup ?? "11-14");
+  const [level, setLevel] = useState(seed?.level ?? "Beginner");
+  const [highlights, setHighlights] = useState<string[]>(seed?.highlights ?? []);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
 
   // Step 2 — Program Details
-  const [sessionDuration, setSessionDuration] = useState("60");
-  const [sessionDurationCustomMinutes, setSessionDurationCustomMinutes] = useState("");
-  const [sessionsPerWeek, setSessionsPerWeek] = useState(3);
-  const [durationWeeks, setDurationWeeks] = useState("12");
+  const [sessionDuration, setSessionDuration] = useState(seed?.sessionDuration ?? "60");
+  const [sessionDurationCustomMinutes, setSessionDurationCustomMinutes] = useState(seed?.sessionDurationCustomMinutes ?? "");
+  const [sessionsPerWeek, setSessionsPerWeek] = useState(seed?.sessionsPerWeek ?? 3);
+  const [durationWeeks, setDurationWeeks] = useState(seed?.durationWeeks ?? "12");
   const [startDate, setStartDate] = useState(todayIso());
-  const [customWeeks, setCustomWeeks] = useState("");
-  const [maxCapacity, setMaxCapacity] = useState("20");
-  const [minCapacity, setMinCapacity] = useState("");
-  const [sessionFormat, setSessionFormat] = useState("");
+  const [customWeeks, setCustomWeeks] = useState(seed?.customWeeks ?? "");
+  const [maxCapacity, setMaxCapacity] = useState(seed?.maxCapacity ?? "20");
+  const [minCapacity, setMinCapacity] = useState(seed?.minCapacity ?? "");
+  const [sessionFormat, setSessionFormat] = useState(seed?.sessionFormat ?? "");
 
   // Step 3 — Batches: a default batch is always there; "Add Another Batch" adds more (each can be removed, the default can't).
-  const [batches, setBatches] = useState<BatchDraft[]>(() => [emptyBatchDraft()]);
+  const [batches, setBatches] = useState<BatchDraft[]>(() => (seed?.batches && seed.batches.length > 0 ? seed.batches : [emptyBatchDraft()]));
 
   // Step 4 — Pricing & Settings
   const [feeStructure, setFeeStructure] = useState<"SINGLE" | "PER_SESSION">("SINGLE");
-  const [programFee, setProgramFee] = useState("");
-  const [paymentMode, setPaymentMode] = useState<ProgramPaymentMode>("BOTH");
-  const [feeType, setFeeTypeState] = useState<ProgramFeeType>("ONE_TIME");
+  const [programFee, setProgramFee] = useState(seed?.programFee ?? "");
+  const [paymentMode, setPaymentMode] = useState<ProgramPaymentMode>(seed?.paymentMode ?? "BOTH");
+  const [feeType, setFeeTypeState] = useState<ProgramFeeType>(seed?.feeType ?? "ONE_TIME");
   // A monthly fee is one flat amount per month, so "Per Session Fee" does not apply to it.
   function setFeeType(next: ProgramFeeType) {
     setFeeTypeState(next);
     if (next === "MONTHLY") setFeeStructure("SINGLE");
   }
-  const [earlyBirdDiscount, setEarlyBirdDiscount] = useState("");
+  const [earlyBirdDiscount, setEarlyBirdDiscount] = useState(seed?.earlyBirdDiscount ?? "");
   const [discountValidTill, setDiscountValidTill] = useState("");
-  const [taxApplicable, setTaxApplicable] = useState(false);
-  const [taxPercent, setTaxPercent] = useState("18");
-  const [paymentNotes, setPaymentNotes] = useState("");
-  const [allowWaitlist, setAllowWaitlist] = useState(true);
-  const [allowTrialSession, setAllowTrialSession] = useState(true);
-  const [autoEnrollNextBatch, setAutoEnrollNextBatch] = useState(false);
-  const [sendNotifications, setSendNotifications] = useState(true);
-  const [visibleInBooking, setVisibleInBooking] = useState(false);
+  const [taxApplicable, setTaxApplicable] = useState(seed?.taxApplicable ?? false);
+  const [taxPercent, setTaxPercent] = useState(seed?.taxPercent ?? "18");
+  const [paymentNotes, setPaymentNotes] = useState(seed?.paymentNotes ?? "");
+  const [allowWaitlist, setAllowWaitlist] = useState(seed?.allowWaitlist ?? true);
+  const [allowTrialSession, setAllowTrialSession] = useState(seed?.allowTrialSession ?? true);
+  const [autoEnrollNextBatch, setAutoEnrollNextBatch] = useState(seed?.autoEnrollNextBatch ?? false);
+  const [sendNotifications, setSendNotifications] = useState(seed?.sendNotifications ?? true);
+  const [visibleInBooking, setVisibleInBooking] = useState(seed?.visibleInBooking ?? false);
   const [enrollmentDeadlineEnabled, setEnrollmentDeadlineEnabled] = useState(false);
   const [enrollmentDeadline, setEnrollmentDeadline] = useState("");
 
@@ -228,6 +318,13 @@ export function useProgramWizardForm(facilityId: string | null) {
 
   function addBatch() {
     setBatches((b) => [...b, emptyBatchDraft()]);
+  }
+  /** A copy of batch `index` right after it (see duplicateBatchDraft). */
+  function duplicateBatch(index: number) {
+    setBatches((b) => {
+      const src = b[index];
+      return src ? [...b.slice(0, index + 1), duplicateBatchDraft(src), ...b.slice(index + 1)] : b;
+    });
   }
   function updateBatch(index: number, patch: Partial<BatchDraft>) {
     setBatches((b) => b.map((x, i) => (i === index ? { ...x, ...patch } : x)));
@@ -401,6 +498,7 @@ export function useProgramWizardForm(facilityId: string | null) {
     batches,
     draftBatches,
     addBatch,
+    duplicateBatch,
     updateBatch,
     removeBatch,
     feeStructure,

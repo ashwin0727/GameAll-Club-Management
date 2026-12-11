@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Bell,
   BookOpen,
@@ -10,6 +11,7 @@ import {
   ImagePlus,
   IndianRupee,
   MapPin,
+  Copy,
   Pencil,
   Percent,
   Repeat,
@@ -69,6 +71,7 @@ const PROGRAM_TYPES: { value: ProgramType; label: string }[] = [
 const PROGRAM_TYPE_LABEL: Record<ProgramType, string> = { GROUP: "Group Program", ONE_ON_ONE: "One-on-One", TRIAL: "Trial Program" };
 
 export function ProgramDetailsPage({ programId }: { programId: string }) {
+  const router = useRouter();
   const perms = usePermissionContext();
   const [program, setProgram] = useState<ProgramDetail | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
@@ -132,16 +135,22 @@ export function ProgramDetailsPage({ programId }: { programId: string }) {
         title={p.name}
         subtitle={`${p.level} · ${p.ageGroup} · ${p.category}`}
         action={
-          canManage &&
-          programLifecycleAction(p) && (
-            <Button
-              size="sm"
-              variant={programLifecycleAction(p) === "end" ? "outline" : "default"}
-              disabled={lifecycle.busy}
-              onClick={() => lifecycle.request(programLifecycleAction(p)!, { id: p.id, name: p.name, startDate: p.startDate })}
-            >
-              {programLifecycleAction(p) === "start" ? "Start" : "End"}
-            </Button>
+          canManage && (
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" onClick={() => router.push(`/coaching/programs/new?from=${p.id}`)}>
+                <Copy className="h-4 w-4" aria-hidden /> Create similar
+              </Button>
+              {programLifecycleAction(p) && (
+                <Button
+                  size="sm"
+                  variant={programLifecycleAction(p) === "end" ? "outline" : "default"}
+                  disabled={lifecycle.busy}
+                  onClick={() => lifecycle.request(programLifecycleAction(p)!, { id: p.id, name: p.name, startDate: p.startDate })}
+                >
+                  {programLifecycleAction(p) === "start" ? "Start" : "End"}
+                </Button>
+              )}
+            </div>
           )
         }
       />
