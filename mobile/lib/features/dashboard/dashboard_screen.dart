@@ -38,7 +38,10 @@ import '../../shared/widgets/tab_pop_scope.dart';
 import '../../shared/widgets/states.dart';
 import '../authentication/session_controller.dart';
 import '../notifications/notification_providers.dart';
+import '../tour/tour_gate.dart' show tourRepositoryProvider;
 import '../tour/tour_targets.dart';
+import '../setup_progress/setup_progress_popup.dart';
+import '../../data/services/supabase_provider.dart';
 import '../../shared/widgets/smooth_switcher.dart';
 import '../../core/access/access.dart';
 
@@ -234,6 +237,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     _facility = facility;
     _facilityId = facility?.id;
     await _load();
+    _offerSetupPopup();
+  }
+
+  /// A brand-new club (no plan, no program, no members…) is nudged to get started. Waits for the first screen to be drawn, and for the
+  /// welcome tour to play first when it is due.
+  Future<void> _offerSetupPopup() async {
+    final id = _facilityId;
+    if (id == null || !mounted) return;
+    final coachLogin = ref.read(sessionControllerProvider).coachLogin;
+    final tour = await ref.read(tourRepositoryProvider).getState();
+    if (!mounted) return;
+    await maybeShowSetupPopup(context, client: ref.read(supabaseClientProvider), facilityId: id, coachLogin: coachLogin, tour: tour);
   }
 
   Future<void> _load() async {
