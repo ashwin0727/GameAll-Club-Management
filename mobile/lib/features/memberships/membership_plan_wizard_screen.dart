@@ -1,6 +1,5 @@
 import '../../core/utils/batch_name.dart';
 import '../../shared/widgets/day_chip.dart';
-import '../../shared/widgets/day_preset_chips.dart';
 import '../../core/utils/slot_times.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,12 +27,11 @@ import 'plan_wizard.dart';
 /// Memberships → Plans → New plan — mirrors the web's Create Membership Plan wizard
 /// (src/features/memberships/components/create-plan-wizard-page.tsx), step for step:
 ///
-///   1 Plan Details        — name, description, category, badge
-///   2 Plan Configuration  — time-based or recurring, duration, price, joining fee, deposit
-///   3 Court Access        — which courts, playing days, time slots, booking rules
-///   4 Review & Create     — confirm everything, then publish
+///   1 Plan Details        — name, payment type (time based or recurring), price, duration, joining fee, deposit
+///   2 Court Access        — which courts, playing days, time slots, booking rules
+///   3 Review & Create     — confirm everything, then publish
 ///
-/// Saving creates the plan and then one recurring session slot per time slot added in step 3 — the
+/// Saving creates the plan and then one recurring session slot per time slot added in step 2 — the
 /// same two calls the web makes — so a member who joins the plan is offered exactly those slots.
 /// Pops `true` once the plan exists.
 class MembershipPlanWizardScreen extends ConsumerStatefulWidget {
@@ -70,6 +68,11 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
   int _step = 0;
   final Set<String> _touched = {};
   bool _customDurationOpen = false;
+
+  /// Court Access: the sport being edited, the sports whose day pills are on Custom, and whether Booking Rules is open.
+  String? _activeSportId;
+  final Set<String> _customDaysSports = {};
+  bool _rulesOpen = false;
 
   List<_CourtOption> _courts = const [];
 
@@ -146,6 +149,8 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
     ];
     final days = {for (final b in mine) ...b.daysOfWeek}.toList()..sort();
     if (days.isNotEmpty) _d.playingDays = days;
+    accessFromWindows(_d, (id) => courts.where((c) => c.id == id).firstOrNull?.facilitySportId);
+    _activeSportId = _d.includedSportIds.firstOrNull;
     final names = [for (final id in courtIds) courts.where((c) => c.id == id).firstOrNull?.name ?? ''];
     final suffix = ' - ${names.map((n) => n.trim()).where((n) => n.isNotEmpty).join(', ')}';
     if (suffix.length > 3 && src.name.endsWith(suffix)) {
@@ -210,7 +215,16 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
           _existingPlans = plans;
           _existingBatches = batches;
           final src = widget.copyFrom;
-          if (src != null) _applyCopySlots(src, courts, batches);
+          if (src != null) {
+            _applyCopySlots(src, courts, batches);
+          } else if (courts.isNotEmpty && _d.includedSportIds.isEmpty && {for (final c in courts) c.facilitySportId}.length == 1) {
+            // One sport only: start with it already in the plan, so the first look is not an empty list.
+            final only = courts.first.facilitySportId;
+            _activeSportId = only;
+            _d.sportAccess[only] = defaultSportAccess();
+            _d.includedSportIds = [only];
+            applySportAccess(_d);
+          }
         });
       }
     } on AppException {
@@ -232,7 +246,17 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
   Map<String, String> get _errors {
     final errors = planFieldErrors(_step, _d);
     final dup = _duplicatePlan;
-    if (_step == 2 && dup != null && !_planLocked) errors['timeWindows'] = duplicatePlanMessage(dup.name);
+    if (_step == 1 && !_planLocked) {
+      // The sport-by-sport messages ("Select at least one Badminton court.") replace the plan-wide ones.
+      errors.removeWhere((k, _) => k == 'courtIds' || k == 'playingDays' || k == 'timeWindows');
+      final problem = sportAccessProblem(_d, _sportName);
+      if (_d.includedSportIds.isEmpty) {
+        errors['courtIds'] = 'Include at least one sport in this plan.';
+      } else if (problem != null) {
+        errors['timeWindows'] = problem;
+      }
+    }
+    if (_step == 1 && dup != null && !_planLocked) errors['timeWindows'] = duplicatePlanMessage(dup.name);
     // A club can't have two plans with the same name (the database enforces it) — say so on the name instead of failing on save.
     if (_step == 0 && !_planLocked && _nameTaken) errors['name'] = 'A plan with this name already exists. Give this plan a different name.';
     return errors;
@@ -255,7 +279,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
     }
     setState(() {
       _touched.clear();
-      _step = (_step + 1).clamp(0, 3);
+      _step = (_step + 1).clamp(0, 2);
     });
   }
 
@@ -271,7 +295,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
   }
 
   void _goTo(int step) {
-    if (_planLocked && step < 2) return;
+    if (_planLocked && step < 1) return;
     setState(() {
       _touched.clear();
       _step = step;
@@ -280,7 +304,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
 
   Future<void> _submit() async {
     if (_saving) return;
-    for (var s = 0; s <= 2; s++) {
+    for (var s = 0; s <= 1; s++) {
       if (validatePlanStep(s, _d) != null) {
         setState(() {
           _step = s;
@@ -297,7 +321,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
     final dup = _duplicatePlan;
     if (dup != null && !_planLocked) {
       setState(() {
-        _step = 2;
+        _step = 1;
         _touched.add('timeWindows');
         _error = duplicatePlanMessage(dup.name);
       });
@@ -351,13 +375,17 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
         planBatches = await repo.listAssignableBatches(fid, planId: plan.id);
       } on AppException catch (_) {}
       if (!mounted) return;
-      final sports = {
-        for (final id in _d.courtIds) _courts.where((c) => c.id == id).firstOrNull?.sportName,
-      }.whereType<String>().where((n) => n.isNotEmpty).join(', ');
       // Replacing this route completes it with true, so the plan list behind refreshes at once.
       Navigator.of(context).pushReplacement<bool, bool>(
         AppPageRoute<bool>(
-          builder: (_) => PlanCreatedScreen(plan: plan, facilityId: fid, sportLabel: sports.isEmpty ? null : sports, batches: planBatches),
+          builder: (_) => PlanCreatedScreen(
+            plan: plan,
+            facilityId: fid,
+            venueName: ref.read(sessionControllerProvider).facility?.name,
+            sportCount: _d.includedSportIds.length,
+            courtCount: _d.courtIds.length,
+            batches: planBatches,
+          ),
         ),
         result: true,
       );
@@ -376,7 +404,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final last = _step == 3;
+    final last = _step == 2;
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
@@ -389,7 +417,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: _saving || (_planLocked && _step <= 2) ? null : _back,
+                    onPressed: _saving || (_planLocked && _step <= 1) ? null : _back,
                     icon: const Icon(Icons.arrow_back, size: 18),
                     label: Text(_step == 0 ? 'Cancel' : 'Back'),
                   ),
@@ -406,7 +434,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
                             children: [
                               Flexible(
                                 child: Text(
-                                  last ? (_planLocked ? 'Finish saving slots' : 'Create Plan') : 'Next: ${planWizardSteps[_step + 1].title}',
+                                  last ? (_planLocked ? 'Finish saving slots' : 'Create Membership Plan') : 'Next: ${planWizardSteps[_step + 1].title}',
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -432,9 +460,8 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
             ),
             const SizedBox(height: AppSpacing.lg),
             if (_step == 0) ..._stepDetails(tokens),
-            if (_step == 1) ..._stepConfiguration(tokens),
-            if (_step == 2) ..._stepCourtAccess(tokens),
-            if (_step == 3) ..._stepReview(tokens),
+            if (_step == 1) ..._stepCourtAccess(tokens),
+            if (_step == 2) ..._stepReview(tokens),
             const SizedBox(height: AppSpacing.lg),
           ],
         ),
@@ -452,11 +479,6 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
           Text(subtitle, style: AppTypography.secondary(context)),
           const SizedBox(height: AppSpacing.md),
         ],
-      );
-
-  Widget _hint(String text) => Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Text(text, style: AppTypography.caption(context)),
       );
 
   Widget _error_(String? message) => message == null
@@ -539,7 +561,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
 
   List<Widget> _stepDetails(AppColorTokens tokens) {
     return [
-      _heading('Plan Details', 'Enter the basic information for this membership plan.'),
+      _heading('Plan Details', 'Name it, choose how it is paid, set the price and how long it lasts.'),
       if (widget.copyFrom != null) ...[
         _banner('Starting from “${widget.copyFrom!.name}”. Change the name, then the price, days or time slots to make it a different plan.'),
         const SizedBox(height: AppSpacing.md),
@@ -557,46 +579,8 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
         ),
       ),
       const SizedBox(height: AppSpacing.md),
-      TextField(
-        controller: _description,
-        maxLines: 3,
-        maxLength: 200,
-        onChanged: (v) => _typed(() => _d.description = v),
-        decoration: InputDecoration(
-          labelText: 'Description',
-          hintText: 'Perfect for regular players who want consistent court access.',
-          errorText: _show('description'),
-          alignLabelWithHint: true,
-        ),
-      ),
-      const SizedBox(height: AppSpacing.md),
-      _moreOptions(
-        key: 'plan-more-details',
-        title: 'More options',
-        summary: 'Category: ${_d.category} · Badge: ${_d.showBadge ? (_d.badgeText.trim().isEmpty ? 'Popular' : _d.badgeText.trim()) : 'none'}',
-        children: [
-          AppDropdown<String>(
-            initialValue: _d.category,
-            decoration: const InputDecoration(labelText: 'Plan Category', helperText: 'Choose a category to group this plan.'),
-            items: [for (final c in planCategories) DropdownMenuItem(value: c, child: Text(c))],
-            onChanged: (v) => setState(() => _d.category = v ?? _d.category),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text('Plan Badge', style: AppTypography.rowTitle(context)),
-          _hint("Shown as a small tag on this plan's card in the plan list."),
-          const SizedBox(height: AppSpacing.sm),
-          _switchRow('Show a badge on this plan', _d.showBadge, (v) => setState(() => _d.showBadge = v)),
-          if (_d.showBadge) ...[
-            const SizedBox(height: AppSpacing.sm),
-            TextField(
-              controller: _badge,
-              maxLength: 24,
-              onChanged: (v) => _typed(() => _d.badgeText = v),
-              decoration: const InputDecoration(labelText: 'Badge Text', hintText: 'Popular'),
-            ),
-          ],
-        ],
-      ),
+      const SizedBox(height: AppSpacing.lg),
+      ..._configurationFields(tokens),
     ];
   }
 
@@ -622,7 +606,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
     );
   }
 
-  // ── step 2 — Plan Configuration ────────────────────────────────────────
+  // ── step 1, continued — payment type, price, duration, fees ───────────
 
   Widget _planTypeCard({required bool selected, required IconData icon, required String title, required String subtitle, required VoidCallback onTap}) {
     final tokens = context.tokens;
@@ -668,85 +652,67 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
 
   void _setDuration(int days) => setState(() => _d.durationDays = days);
 
-  Widget _durationPicker() {
+  /// Duration (fixed plans) / Billing Interval (recurring plans): 1 Month, 3 Months, 6 Months, 1 Year or Custom. "Custom" opens a months box.
+  Widget _durationDropdown() {
     final tokens = context.tokens;
-    final presetLabel = durationPresets.where((p) => p.days == _d.durationDays).map((p) => p.label).firstOrNull ?? 'Custom';
-    final customActive = _customDurationOpen || presetLabel == 'Custom';
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      children: [
-        for (final p in durationPresets)
-          if (p.label != 'Custom')
-            _presetButton(
-              label: p.label,
-              selected: !customActive && _d.durationDays == p.days,
-              onTap: () {
-                _customDurationOpen = false;
-                _setDuration(p.days!);
-              },
-            )
-          else if (customActive)
-            SizedBox(
-              width: 140,
-              height: 44,
-              child: TextField(
-                controller: _customMonths,
-                autofocus: _customDurationOpen,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                onChanged: (raw) {
-                  final months = int.tryParse(raw.trim()) ?? 0;
-                  // Blank / zero means "no valid value yet" — 0 days, which validation blocks Next on.
-                  _setDuration(months >= 1 ? months * 30 : 0);
-                },
-                decoration: InputDecoration(
-                  hintText: 'Months',
-                  suffixText: _customMonths.text.trim() == '1' ? 'month' : 'months',
-                  isDense: true,
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    borderSide: BorderSide(color: _show('durationDays') != null ? tokens.destructive : tokens.primary),
-                  ),
-                ),
-              ),
-            )
-          else
-            _presetButton(
-              label: 'Custom',
-              selected: false,
-              onTap: () {
-                // A value that happens to equal a preset would keep that preset looking selected too,
-                // so nudge off it — only Custom should be active.
-                final days = durationPresets.any((pp) => pp.days == _d.durationDays) ? _d.durationDays + 1 : _d.durationDays;
-                _customMonths.text = '${planMonths(days)}';
-                setState(() {
-                  _customDurationOpen = true;
-                  _d.durationDays = days;
-                });
-              },
-            ),
-      ],
+    final matched = durationPresets.where((p) => p.days == _d.durationDays).map((p) => p.label).firstOrNull;
+    final selected = _customDurationOpen || matched == null ? 'Custom' : matched;
+    final recurring = _d.isRecurring;
+    final dropdown = AppDropdown<String>(
+          key: const ValueKey('plan-duration-dropdown'),
+          initialValue: selected,
+          decoration: InputDecoration(labelText: recurring ? 'Billing Interval *' : 'Duration *', errorText: selected == 'Custom' ? null : _show('durationDays')),
+          items: [for (final p in durationPresets) DropdownMenuItem(value: p.label, child: Text(p.label))],
+          onChanged: (label) {
+            final preset = durationPresets.where((p) => p.label == label).firstOrNull;
+            if (preset == null) return;
+            if (preset.days == null) {
+              // A value that happens to equal a preset would keep that preset selected too, so nudge off it — only Custom should be active.
+              final days = durationPresets.any((pp) => pp.days == _d.durationDays) ? _d.durationDays + 1 : _d.durationDays;
+              _customMonths.text = '${planMonths(days)}';
+              setState(() {
+                _customDurationOpen = true;
+                _d.durationDays = days;
+              });
+            } else {
+              _customDurationOpen = false;
+              _setDuration(preset.days!);
+            }
+          },
     );
-  }
-
-  Widget _presetButton({required String label, required bool selected, required VoidCallback onTap}) {
-    final tokens = context.tokens;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? tokens.primary.withValues(alpha: 0.10) : null,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: selected ? tokens.primary : tokens.borderColor, width: selected ? 1.5 : 1),
+    if (selected != 'Custom') return dropdown;
+    // Custom: the months box sits right beside the dropdown.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 3, child: dropdown),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          flex: 2,
+          child: TextField(
+            key: const ValueKey('plan-custom-months'),
+            controller: _customMonths,
+            autofocus: _customDurationOpen,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            onChanged: (raw) {
+              final months = int.tryParse(raw.trim()) ?? 0;
+              // Blank / zero means "no valid value yet" — 0 days, which validation blocks Next on.
+              _setDuration(months >= 1 ? months * 30 : 0);
+            },
+            decoration: InputDecoration(
+              hintText: 'Number of months',
+              suffixText: _customMonths.text.trim() == '1' ? 'month' : 'months',
+              errorText: _show('durationDays'),
+              isDense: true,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderSide: BorderSide(color: _show('durationDays') != null ? tokens.destructive : tokens.primary),
+              ),
+            ),
+          ),
         ),
-        child: Text(label,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: selected ? tokens.primary : tokens.textPrimary)),
-      ),
+      ],
     );
   }
 
@@ -767,17 +733,23 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
     );
   }
 
-  List<Widget> _stepConfiguration(AppColorTokens tokens) {
+  List<Widget> _configurationFields(AppColorTokens tokens) {
     final recurring = _d.isRecurring;
+    final price = _moneyField(
+      controller: _price,
+      label: 'Membership Price (₹) *',
+      hint: '2500',
+      error: _show('priceInr'),
+      onChanged: (v) => _d.priceInr = v,
+    );
     return [
-      _heading('Plan Configuration', 'Set the duration, pricing and billing options for this plan.'),
-      Text('Plan Type *', style: AppTypography.rowTitle(context)),
+      Text('Payment Type *', style: AppTypography.rowTitle(context)),
       const SizedBox(height: AppSpacing.sm),
       _planTypeCard(
         selected: !recurring,
         icon: Icons.calendar_today_outlined,
         title: 'Time Based',
-        subtitle: 'Fixed duration (e.g. 1 month, 3 months)',
+        subtitle: 'Pay once for a fixed period',
         onTap: () => setState(() => _d.planType = 'TIME_BASED'),
       ),
       const SizedBox(height: AppSpacing.sm),
@@ -785,40 +757,32 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
         selected: recurring,
         icon: Icons.all_inclusive_rounded,
         title: 'Recurring',
-        subtitle: 'Auto-renewal (Ongoing)',
+        subtitle: 'Renews automatically',
         onTap: () => setState(() => _d.planType = 'RECURRING'),
       ),
       const SizedBox(height: AppSpacing.lg),
-      Text(recurring ? 'Billing Interval *' : 'Duration *', style: AppTypography.rowTitle(context)),
-      if (recurring) _hint('Choose how often the membership will be renewed automatically.'),
-      const SizedBox(height: AppSpacing.sm),
-      _durationPicker(),
-      _error_(_show('durationDays')),
-      const SizedBox(height: AppSpacing.lg),
-      _moneyField(
-        controller: _price,
-        label: recurring ? 'Price per billing cycle (₹) *' : 'Price (₹) *',
-        hint: '2500',
-        error: _show('priceInr'),
-        onChanged: (v) => _d.priceInr = v,
-      ),
+      // Price on the left and the duration on the right when there is room; stacked on a phone.
+      LayoutBuilder(builder: (context, c) {
+        if (c.maxWidth < 520) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [price, const SizedBox(height: AppSpacing.md), _durationDropdown()]);
+        }
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: price),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: _durationDropdown()),
+        ]);
+      }),
       const SizedBox(height: AppSpacing.md),
       if (recurring) ...[
-        InputDecorator(
-          decoration: appSelectDecoration(context, labelText: 'Billing Frequency'),
-          child: Text('Auto-Renewal', style: TextStyle(color: tokens.textSecondary)),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        _note(Icons.all_inclusive_rounded, tokens.primary, 'Recurring Payment', 'The membership will be automatically renewed at the selected interval.'),
+        _note(Icons.all_inclusive_rounded, tokens.primary, 'Recurring Payment', 'Renews every cycle'),
         const SizedBox(height: AppSpacing.sm),
-        _note(Icons.credit_card_outlined, tokens.electricBlue, 'Auto-Renewal', 'Payment will be charged automatically using the saved payment method.'),
+        _note(Icons.credit_card_outlined, tokens.electricBlue, 'Auto-Renewal', 'Charged automatically'),
       ] else
-        _note(Icons.credit_card_outlined, tokens.primary, 'One-time Payment',
-            'Members pay the full membership amount once. The membership remains active until its expiry date.'),
+        _note(Icons.credit_card_outlined, tokens.primary, 'One-time Payment', 'Pay once, active until expiry'),
       const SizedBox(height: AppSpacing.lg),
       _moreOptions(
         key: 'plan-more-fees',
-        title: 'Joining fee & security deposit',
+        title: 'Joining Fee / Security Deposit',
         summary: [
           _d.joiningFeeInr > 0 ? 'Joining fee ₹${_d.joiningFeeInr}' : 'No joining fee',
           _d.securityDepositInr > 0 ? 'Deposit ₹${_d.securityDepositInr}' : 'no deposit',
@@ -853,230 +817,289 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
     ];
   }
 
-  // ── step 3 — Court Access ──────────────────────────────────────────────
+  // ── step 2 — Court Access ──────────────────────────────────────────────
 
-  Widget _numbered(int n, String title, String subtitle, Widget child, {Widget? trailing}) {
-    final tokens = context.tokens;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 24,
-            height: 24,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: tokens.surface2, shape: BoxShape.circle),
-            child: Text('$n', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: tokens.textSecondary)),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
-                    ?trailing,
-                  ],
-                ),
-                Text(subtitle, style: AppTypography.caption(context)),
-                const SizedBox(height: AppSpacing.sm),
-                child,
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _pickTime(PlanTimeWindow w, {required bool start}) async {
-    final current = start ? w.startTime : w.endTime;
-    final parts = current.split(':');
+  Future<void> _pickSlotTime(SportSlot s, {required bool start}) async {
+    final parts = (start ? s.startTime : s.endTime).split(':');
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: int.tryParse(parts[0]) ?? 7, minute: int.tryParse(parts[1]) ?? 0),
     );
     if (picked == null) return;
     final text = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-    setState(() => start ? w.startTime = text : w.endTime = text);
-  }
-
-  /// A copy of [w] right after it (same length, same court and days), so a second slot the same day is one tap.
-  void _duplicateWindow(PlanTimeWindow w) {
-    final next = followingSlot(w.startTime, w.endTime);
-    setState(() {
-      final at = _d.timeWindows.indexWhere((x) => x.id == w.id);
-      _d.timeWindows.insert(
-        at < 0 ? _d.timeWindows.length : at + 1,
-        PlanTimeWindow(id: newPlanWindowId(), courtId: w.courtId, daysOfWeek: [...w.daysOfWeek], startTime: next.start, endTime: next.end, capacity: w.capacity),
-      );
+    _changeAccess(() {
+      if (start) {
+        // Membership slots are mostly an hour: picking a start moves the end to the next hour.
+        s.startTime = text;
+        s.endTime = oneHourAfter(text);
+      } else {
+        s.endTime = text;
+      }
     });
   }
 
-  void _addWindow() {
-    if (_d.courtIds.isEmpty) return;
+  /// Applies a change to a sport's access and recomputes the plan's courts, days and time windows from it.
+  void _changeAccess(VoidCallback change) {
     setState(() {
-      _d.timeWindows.add(PlanTimeWindow(
-        id: newPlanWindowId(),
-        courtId: _d.courtIds.first,
-        daysOfWeek: _d.playingDays.isNotEmpty ? [..._d.playingDays] : [1, 2, 3, 4, 5],
-      ));
+      change();
+      applySportAccess(_d);
+    });
+  }
+
+  /// The sports that have courts, in court order.
+  List<({String id, String name, List<_CourtOption> courts})> get _sports {
+    final out = <({String id, String name, List<_CourtOption> courts})>[];
+    for (final c in _courts) {
+      final at = out.indexWhere((s) => s.id == c.facilitySportId);
+      if (at < 0) {
+        out.add((id: c.facilitySportId, name: c.sportName, courts: [c]));
+      } else {
+        out[at].courts.add(c);
+      }
+    }
+    return out;
+  }
+
+  String _sportName(String id) => _sports.where((s) => s.id == id).firstOrNull?.name ?? 'this sport';
+
+  void _toggleSport(String id) {
+    final on = _d.includedSportIds.contains(id);
+    _activeSportId = id;
+    _changeAccess(() {
+      if (on) {
+        _d.includedSportIds = _d.includedSportIds.where((x) => x != id).toList();
+      } else {
+        final existing = _d.sportAccess[id];
+        _d.sportAccess[id] = existing != null && (existing.slots.isNotEmpty || existing.courtIds.isNotEmpty) ? existing : defaultSportAccess();
+        _d.includedSportIds = [..._d.includedSportIds, id];
+      }
     });
   }
 
   List<Widget> _stepCourtAccess(AppColorTokens tokens) {
-    final allSelected = _courts.isNotEmpty && _courts.every((c) => _d.courtIds.contains(c.id));
+    final sports = _sports;
+    final active = sports.where((s) => s.id == _activeSportId).firstOrNull ?? (sports.isEmpty ? null : sports.first);
     return [
-      _heading('Court Access', 'Select which courts are accessible and set preferred days & time slots for this plan.'),
-      _numbered(
-        1,
-        'Select Courts',
-        'Choose which courts members can book under this plan.',
-        _loadingCourts
-            ? Text('Loading Courts…', style: AppTypography.caption(context))
-            : _courts.isEmpty
-                ? Text('No active courts are set up at this facility yet.', style: AppTypography.caption(context))
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final c in _courts) _courtTile(c, tokens),
-                      _error_(_show('courtIds')),
-                    ],
-                  ),
-        trailing: _courts.isEmpty
-            ? null
-            : InkWell(
-                onTap: () => setState(() {
-                  _d.courtIds = allSelected ? [] : _courts.map((c) => c.id).toList();
-                  _dropWindowsOnUnselectedCourts();
-                }),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: Checkbox(
-                        value: allSelected,
-                        onChanged: (_) => setState(() {
-                          _d.courtIds = allSelected ? [] : _courts.map((c) => c.id).toList();
-                          _dropWindowsOnUnselectedCourts();
-                        }),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text('All', style: AppTypography.caption(context)),
-                  ],
-                ),
-              ),
-      ),
-      _numbered(
-        2,
-        'Set Playing Days',
-        'Select available days for this membership plan.',
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DayPresetChips(selected: _d.playingDays, onPick: (days) => setState(() => _d.playingDays = [...days]..sort())),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (var i = 0; i < 7; i++)
-                  DayChip(
-                    label: planDayAbbr[i],
-                    selected: _d.playingDays.contains(i),
-                    onChanged: (on) => setState(() {
-                      if (on) {
-                        _d.playingDays = [..._d.playingDays, i]..sort();
-                      } else {
-                        _d.playingDays = _d.playingDays.where((d) => d != i).toList();
-                      }
-                    }),
-                  ),
-              ],
-            ),
-            _error_(_show('playingDays')),
-          ],
-        ),
-      ),
-      _numbered(
-        3,
-        'Set Playing Time Slots',
-        'Choose the time slots members can book on selected days.',
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: _d.courtIds.isEmpty ? null : _addWindow,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add Time Slot'),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            if (_d.timeWindows.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: Border.all(color: tokens.borderColor),
-                ),
-                child: Text(
-                  _d.courtIds.isEmpty ? 'Select a court above, then add a time slot.' : 'No time slots yet. Add one above.',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.caption(context),
-                ),
-              )
-            else
-              for (final w in _d.timeWindows) _windowCard(w, tokens),
-            _error_(_show('timeWindows')),
-          ],
-        ),
-      ),
-      _numbered(
-        4,
-        'Slot Booking Rules (Optional)',
-        'Set additional rules for how members can book courts.',
-        Column(
-          children: [
-            _switchRow('Allow Advance Booking', _d.allowAdvanceBooking, (v) => setState(() => _d.allowAdvanceBooking = v)),
-            const SizedBox(height: AppSpacing.sm),
-            _switchRow('Limit Consecutive Slots', _d.limitConsecutiveSlots, (v) => setState(() => _d.limitConsecutiveSlots = v)),
-          ],
-        ),
-      ),
-      _note(
-        Icons.lock_outline_rounded,
-        tokens.violet,
-        'Membership Reserved Time',
-        'Selected court capacity is reserved for members on this plan. Guest bookings cannot use it unless the owner explicitly releases it from the Release Member Time to Guest workflow.',
-      ),
+      _heading('Court Access', 'Select which sports and courts members can use, and when.'),
+      if (_loadingCourts)
+        Text('Loading Courts…', style: AppTypography.caption(context))
+      else if (active == null)
+        Text('No active courts are set up at this facility yet.', style: AppTypography.caption(context))
+      else ...[
+        _sportPicker(sports, active.id, tokens),
+        const SizedBox(height: AppSpacing.md),
+        _sportCard(active, tokens),
+        const SizedBox(height: AppSpacing.md),
+        _bookingRules(tokens),
+        const SizedBox(height: AppSpacing.md),
+        _accessSummary(sports, tokens),
+      ],
+      _error_(_show('courtIds') ?? _show('timeWindows')),
     ];
   }
 
-  void _dropWindowsOnUnselectedCourts() {
-    // A slot on a court that is no longer selected would save against a court the plan can't use.
-    for (final w in _d.timeWindows) {
-      if (!_d.courtIds.contains(w.courtId) && _d.courtIds.isNotEmpty) w.courtId = _d.courtIds.first;
-    }
-    if (_d.courtIds.isEmpty) _d.timeWindows = [];
+  /// Phone version of the Select Sports panel: one tile per sport — tick it to put it in the plan, tap it to set it up.
+  Widget _sportPicker(List<({String id, String name, List<_CourtOption> courts})> sports, String activeId, AppColorTokens tokens) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Select Sports', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        Text('Choose the sports to include in this plan and configure access for each.', style: AppTypography.caption(context)),
+        const SizedBox(height: AppSpacing.sm),
+        for (final s in sports)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Container(
+              decoration: BoxDecoration(
+                color: s.id == activeId ? tokens.primary.withValues(alpha: 0.08) : null,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                border: Border.all(color: s.id == activeId ? tokens.primary : tokens.borderColor, width: s.id == activeId ? 1.5 : 1),
+              ),
+              child: Row(
+                children: [
+                  Checkbox(
+                    key: ValueKey('include-sport-${s.id}'),
+                    value: _d.includedSportIds.contains(s.id),
+                    onChanged: (_) => _toggleSport(s.id),
+                  ),
+                  Expanded(
+                    child: InkWell(
+                      key: ValueKey('select-sport-${s.id}'),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      onTap: () => setState(() => _activeSportId = s.id),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(s.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                                  Text('${s.courts.length} ${s.courts.length == 1 ? 'Court' : 'Courts'}', style: AppTypography.caption(context)),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.chevron_right, color: tokens.textSecondary),
+                            const SizedBox(width: AppSpacing.sm),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
-  Widget _courtTile(_CourtOption c, AppColorTokens tokens) {
-    final selected = _d.courtIds.contains(c.id);
+  Widget _sectionTitle(String title, String hint, {Widget? trailing}) => Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text.rich(TextSpan(children: [
+                TextSpan(text: title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                TextSpan(text: '  $hint', style: AppTypography.caption(context)),
+              ])),
+            ),
+            ?trailing,
+          ],
+        ),
+      );
+
+  Widget _pill(String label, bool on, VoidCallback onTap, {Key? key}) {
+    final tokens = context.tokens;
+    return InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      onTap: onTap,
+      child: Container(
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: on ? tokens.primary.withValues(alpha: 0.08) : null,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: on ? tokens.primary : tokens.borderColor, width: on ? 1.5 : 1),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? tokens.primary : tokens.textSecondary))),
+            if (on) ...[const SizedBox(width: 4), Icon(Icons.check, size: 14, color: tokens.primary)],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// One sport's access: Include in Plan, courts, access days, time slots.
+  Widget _sportCard(({String id, String name, List<_CourtOption> courts}) sport, AppColorTokens tokens) {
+    final included = _d.includedSportIds.contains(sport.id);
+    final a = _d.sportAccess[sport.id] ?? SportAccess();
+    final allSelected = sport.courts.isNotEmpty && sport.courts.every((c) => a.courtIds.contains(c.id));
+    final preset = accessDayPreset(a.days);
+    final custom = _customDaysSports.contains(sport.id) || preset == 'custom';
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(text: sport.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  TextSpan(text: '  ${sport.courts.length} ${sport.courts.length == 1 ? 'Court' : 'Courts'}', style: AppTypography.caption(context)),
+                ])),
+              ),
+              Text('Include in Plan', style: AppTypography.caption(context)),
+              Switch(key: ValueKey('include-switch-${sport.id}'), value: included, onChanged: (_) => _toggleSport(sport.id)),
+            ],
+          ),
+          if (!included)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Text('${sport.name} is not in this plan. Turn on Include in Plan to choose its courts, days and time slots.', style: AppTypography.caption(context)),
+            )
+          else ...[
+            const Divider(height: AppSpacing.xl),
+            _sectionTitle(
+              'Court Access',
+              '(Select courts for this sport)',
+              trailing: InkWell(
+                onTap: () => _changeAccess(() => a.courtIds = allSelected ? [] : sport.courts.map((c) => c.id).toList()),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  SizedBox(width: 24, height: 24, child: Checkbox(value: allSelected, onChanged: (_) => _changeAccess(() => a.courtIds = allSelected ? [] : sport.courts.map((c) => c.id).toList()))),
+                  const SizedBox(width: 4),
+                  Text('All', style: AppTypography.caption(context)),
+                ]),
+              ),
+            ),
+            for (final c in sport.courts) _courtTile(c, a, tokens),
+            const Divider(height: AppSpacing.xl),
+            _sectionTitle('Access Days', '(When can members play?)'),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: AppSpacing.sm,
+              crossAxisSpacing: AppSpacing.sm,
+              childAspectRatio: 4.2,
+              children: [
+                for (final p in accessDayPresets)
+                  _pill(p.label, !custom && preset == p.key, () {
+                    _customDaysSports.remove(sport.id);
+                    _changeAccess(() => a.days = [...p.days]);
+                  }, key: ValueKey('days-${p.key}')),
+                _pill('Custom', custom, () => setState(() => _customDaysSports.add(sport.id)), key: const ValueKey('days-custom')),
+              ],
+            ),
+            if (custom) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    DayChip(
+                      label: planDayAbbr[i],
+                      selected: a.days.contains(i),
+                      onChanged: (on) => _changeAccess(() => a.days = on ? ([...a.days, i]..sort()) : a.days.where((d) => d != i).toList()),
+                    ),
+                ],
+              ),
+            ],
+            const Divider(height: AppSpacing.xl),
+            _sectionTitle('Playing Time Slots', '(When can members book?)'),
+            for (final s in a.slots) _slotCard(sport.name, a, s, tokens),
+            if (a.slots.isEmpty) Text('No time slots yet. Add one below.', style: AppTypography.caption(context)),
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton.icon(
+              onPressed: () => _changeAccess(() {
+                final last = a.slots.isEmpty ? null : a.slots.last;
+                final next = last == null ? (start: '07:00', end: '08:00') : followingSlot(last.startTime, last.endTime);
+                a.slots.add(SportSlot(id: newPlanWindowId(), startTime: next.start, endTime: next.end));
+              }),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add Time Slot'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _courtTile(_CourtOption c, SportAccess a, AppColorTokens tokens) {
+    final selected = a.courtIds.contains(c.id);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: InkWell(
+        key: ValueKey('court-${c.id}'),
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        onTap: () => setState(() {
-          _d.courtIds = selected ? _d.courtIds.where((x) => x != c.id).toList() : [..._d.courtIds, c.id];
-          _dropWindowsOnUnselectedCourts();
-        }),
+        onTap: () => _changeAccess(() => a.courtIds = selected ? a.courtIds.where((x) => x != c.id).toList() : [...a.courtIds, c.id]),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
           decoration: BoxDecoration(
@@ -1093,7 +1116,7 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(c.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                    Text('${c.indoor ? 'Indoor' : 'Outdoor'} Court · ${c.sportName}', style: AppTypography.caption(context)),
+                    Text('${c.indoor ? 'Indoor' : 'Outdoor'} Court', style: AppTypography.caption(context)),
                   ],
                 ),
               ),
@@ -1104,94 +1127,160 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
     );
   }
 
-  Widget _windowCard(PlanTimeWindow w, AppColorTokens tokens) {
-    final overlap = findOverlap(_d.timeWindows, w);
+  Widget _slotCard(String sportName, SportAccess a, SportSlot s, AppColorTokens tokens) {
+    final period = slotPeriod(s.startTime);
+    final overlaps = a.slots.any((o) => o.id != s.id && s.startTime.compareTo(o.endTime) < 0 && o.startTime.compareTo(s.endTime) < 0);
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.lg), border: Border.all(color: tokens.borderColor)),
+      decoration: BoxDecoration(color: tokens.surface2, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              Icon(period.night ? Icons.nightlight_round : Icons.wb_sunny_outlined, size: 18, color: tokens.primary),
+              const SizedBox(width: 6),
+              Expanded(child: Text(period.label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800))),
+              IconButton(
+                key: ValueKey('duplicate-slot-${s.id}'),
+                tooltip: 'Duplicate this time slot',
+                onPressed: () => _changeAccess(() {
+                  final next = followingSlot(s.startTime, s.endTime);
+                  final at = a.slots.indexWhere((x) => x.id == s.id);
+                  a.slots.insert(at + 1, SportSlot(id: newPlanWindowId(), startTime: next.start, endTime: next.end));
+                }),
+                icon: Icon(Icons.copy_outlined, color: tokens.textSecondary),
+              ),
+              IconButton(
+                key: ValueKey('remove-slot-${s.id}'),
+                tooltip: 'Remove this time slot',
+                onPressed: () => _changeAccess(() => a.slots.removeWhere((x) => x.id == s.id)),
+                icon: Icon(Icons.delete_outline, color: tokens.textSecondary),
+              ),
+            ],
+          ),
+          Row(
+            children: [
               Expanded(
                 child: InkWell(
-                  onTap: () => _pickTime(w, start: true),
-                  child: AppSelectField(
-                    decoration: const InputDecoration(labelText: 'Start'),
-                    child: Text(Formatters.time12h(w.startTime)),
-                  ),
+                  onTap: () => _pickSlotTime(s, start: true),
+                  child: AppSelectField(decoration: const InputDecoration(labelText: 'Start'), child: Text(Formatters.time12h(s.startTime))),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: InkWell(
-                  onTap: () => _pickTime(w, start: false),
-                  child: AppSelectField(
-                    decoration: const InputDecoration(labelText: 'End'),
-                    child: Text(Formatters.time12h(w.endTime)),
-                  ),
+                  onTap: () => _pickSlotTime(s, start: false),
+                  child: AppSelectField(decoration: const InputDecoration(labelText: 'End'), child: Text(Formatters.time12h(s.endTime))),
                 ),
               ),
-              IconButton(
-                key: ValueKey('duplicate-slot-${w.id}'),
-                tooltip: 'Duplicate this time slot',
-                onPressed: () => _duplicateWindow(w),
-                icon: Icon(Icons.copy_outlined, color: tokens.textSecondary),
-              ),
-              IconButton(
-                tooltip: 'Remove this time slot',
-                onPressed: () => setState(() => _d.timeWindows.removeWhere((x) => x.id == w.id)),
-                icon: Icon(Icons.delete_outline, color: tokens.textSecondary),
-              ),
             ],
           ),
-          if (_d.courtIds.length > 1) ...[
-            const SizedBox(height: AppSpacing.sm),
-            AppDropdown<String>(
-              initialValue: w.courtId,
-              decoration: const InputDecoration(labelText: 'Court'),
-              items: [
-                for (final id in _d.courtIds)
-                  DropdownMenuItem(value: id, child: Text(_courts.where((c) => c.id == id).firstOrNull?.name ?? id)),
-              ],
-              onChanged: (v) => setState(() => w.courtId = v ?? w.courtId),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (var i = 0; i < 7; i++)
-                if (_d.playingDays.contains(i) || w.daysOfWeek.contains(i))
-                  DayChip(
-                    label: planDayAbbr[i],
-                    compact: true,
-                    selected: w.daysOfWeek.contains(i),
-                    onChanged: (on) => setState(() {
-                      w.daysOfWeek = on ? ([...w.daysOfWeek, i]..sort()) : w.daysOfWeek.where((d) => d != i).toList();
-                    }),
-                  ),
-            ],
-          ),
-          if (overlap != null) ...[
+          if (overlaps) ...[
             const SizedBox(height: AppSpacing.sm),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.warning_amber_rounded, size: 16, color: tokens.warning),
                 const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Overlaps another slot on the same court and day, allowed (courts can share capacity), just flagging it.',
-                    style: TextStyle(fontSize: 12, color: tokens.warning),
-                  ),
-                ),
+                Expanded(child: Text('Overlaps another slot of $sportName, allowed (courts can share capacity), just flagging it.', style: TextStyle(fontSize: 12, color: tokens.warning))),
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _bookingRules(AppColorTokens tokens) {
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          InkWell(
+            key: const ValueKey('booking-rules-toggle'),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            onTap: () => setState(() => _rulesOpen = !_rulesOpen),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: [
+                  Icon(Icons.event_available_outlined, color: tokens.primary),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Booking Rules (Optional)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                        Text('Limit bookings, or add advance booking rules.', style: AppTypography.caption(context)),
+                      ],
+                    ),
+                  ),
+                  Icon(_rulesOpen ? Icons.expand_less : Icons.expand_more, color: tokens.textSecondary),
+                ],
+              ),
+            ),
+          ),
+          if (_rulesOpen)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
+              child: Column(
+                children: [
+                  _switchRow('Allow Advance Booking', _d.allowAdvanceBooking, (v) => setState(() => _d.allowAdvanceBooking = v)),
+                  const SizedBox(height: AppSpacing.sm),
+                  _switchRow('Limit Consecutive Slots', _d.limitConsecutiveSlots, (v) => setState(() => _d.limitConsecutiveSlots = v)),
+                  const SizedBox(height: AppSpacing.sm),
+                  _note(
+                    Icons.lock_outline_rounded,
+                    tokens.violet,
+                    'Membership Reserved Time',
+                    'Selected court capacity is reserved for members on this plan. Guest bookings cannot use it unless the owner explicitly releases it from the Release Member Time to Guest workflow.',
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _accessSummary(List<({String id, String name, List<_CourtOption> courts})> sports, AppColorTokens tokens) {
+    final shown = [for (final s in sports) if (_d.includedSportIds.contains(s.id)) s];
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Plan Access Summary', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+          Text("Here's what members can access.", style: AppTypography.caption(context)),
+          const SizedBox(height: AppSpacing.sm),
+          if (shown.isEmpty)
+            Text('No sport is in this plan yet.', style: AppTypography.caption(context))
+          else
+            for (final s in shown) ...[
+              Builder(builder: (_) {
+                final a = _d.sportAccess[s.id];
+                final names = [for (final id in a?.courtIds ?? const <String>[]) s.courts.where((c) => c.id == id).firstOrNull?.name].whereType<String>().toList();
+                return Container(
+                  key: ValueKey('access-summary-${s.id}'),
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(color: tokens.primary.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(AppRadius.lg)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      _kv('Courts', names.isEmpty ? '—' : '${names.join(', ')} (${names.length} total)'),
+                      _kv('Days', a == null || a.days.isEmpty ? '—' : (a.days.length == 7 ? 'All Days' : formatDayRuns(a.days))),
+                      _kv('Time', a == null || a.slots.isEmpty ? '—' : a.slots.map((t) => '${Formatters.time12h(t.startTime)} – ${Formatters.time12h(t.endTime)}').join('\n')),
+                    ],
+                  ),
+                );
+              }),
+            ],
         ],
       ),
     );
@@ -1248,95 +1337,108 @@ class _MembershipPlanWizardScreenState extends ConsumerState<MembershipPlanWizar
 
   String _inr(int v) => Formatters.currencyInr(v);
 
+  Widget _fact(String label, String value) => Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 120, child: Text(label, style: AppTypography.caption(context))),
+            Expanded(child: Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+          ],
+        ),
+      );
+
   List<Widget> _stepReview(AppColorTokens tokens) {
     final recurring = _d.isRecurring;
-    final selectedCourts = [for (final id in _d.courtIds) _courts.where((c) => c.id == id).firstOrNull].whereType<_CourtOption>().toList();
-    final sports = {for (final c in selectedCourts) c.sportName}.join(', ');
-    final days = [for (var i = 0; i < 7; i++) if (_d.playingDays.contains(i)) planDayAbbr[i]].join(', ');
-    // One line per slot that says its own court and days too, so slots at the same hour on different courts are not identical lines.
-    final slotLines = [
-      for (final w in _d.timeWindows)
-        '${Formatters.time12h(w.startTime)} – ${Formatters.time12h(w.endTime)}\n${_courts.where((c) => c.id == w.courtId).firstOrNull?.name ?? 'Court'} · ${[for (var i = 0; i < 7; i++) if (w.daysOfWeek.contains(i)) planDayAbbr[i]].join(', ')}',
-    ];
     final priceText = recurring ? '${_inr(_d.priceInr)} / ${planPriceUnit(_d.durationDays)}' : _inr(_d.priceInr);
+    final venue = ref.read(sessionControllerProvider).facility?.name;
+    final included = [for (final s in _sports) if (_d.includedSportIds.contains(s.id)) s];
 
     return [
-      _heading('Review & Create', 'Please review all the plan details below. You can go back and make changes if needed.'),
+      _heading('Review & Create', 'Please review the membership plan details before creating it.'),
       if (_planLocked)
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.md),
           child: _banner('The plan "${_createdPlan!.name}" has been created. Only its time slots still need saving.'),
         ),
-      _reviewSection(1, 'Plan Details', 0, [
+      _reviewSection(1, 'Plan', 0, [
         Row(
           children: [
-            Expanded(
-              child: Text(_fullPlanName.isEmpty ? 'New Plan' : _fullPlanName,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(color: tokens.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppRadius.lg)),
+              child: Icon(Icons.workspace_premium_outlined, color: tokens.primary),
             ),
-            if (_d.showBadge)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: tokens.primary.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
-                child: Text(_d.badgeText.trim().isEmpty ? 'Popular' : _d.badgeText.trim(),
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: tokens.primary)),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_fullPlanName.isEmpty ? 'New Plan' : _fullPlanName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  Text([_d.category, if (_d.showBadge) (_d.badgeText.trim().isEmpty ? 'Popular' : _d.badgeText.trim()), ?venue].join(' · '), style: AppTypography.caption(context)),
+                ],
               ),
+            ),
           ],
         ),
-        Text(_d.category, style: AppTypography.caption(context)),
-        const SizedBox(height: AppSpacing.sm),
-        _kv('Plan Type', recurring ? 'Recurring' : 'Time Based'),
-        _kv('Description', _d.description.trim().isEmpty ? '-' : _d.description.trim()),
-        _kv('Status', 'Active (after creation)'),
+        const Divider(height: AppSpacing.xl),
+        _fact('Payment Type', recurring ? 'Recurring' : 'Time Based'),
+        _fact(recurring ? 'Billing Interval' : 'Duration', recurring ? planBillingIntervalLabel(_d.durationDays) : planWizardDurationLabel(_d.durationDays)),
+        _fact('Price', priceText),
+        _fact('Joining Fee', _d.joiningFeeInr > 0 ? _inr(_d.joiningFeeInr) : 'None'),
+        _fact('Security Deposit', _d.securityDepositInr > 0 ? '${_inr(_d.securityDepositInr)} (Refundable)' : 'None'),
+        _fact('Status', 'Active'),
       ]),
-      _reviewSection(2, 'Plan Configuration', 1, [
-        _kv('Plan Type', recurring ? 'Recurring' : 'Time Based'),
-        _kv(recurring ? 'Billing Interval' : 'Duration', recurring ? planBillingIntervalLabel(_d.durationDays) : planWizardDurationLabel(_d.durationDays)),
-        _kv('Price', priceText),
-        _kv('Payment', recurring ? 'Recurring Payment' : 'One-time Payment'),
-        _kv('Joining Fee', _d.joiningFeeInr > 0 ? _inr(_d.joiningFeeInr) : 'No Joining Fee'),
-        _kv('Security Deposit', _d.securityDepositInr > 0 ? '${_inr(_d.securityDepositInr)} (Refundable)' : 'No Security Deposit'),
+      _reviewSection(2, 'Access & Rules', 1, [
+        if (included.isEmpty) Text('No sport is in this plan.', style: AppTypography.caption(context)),
+        for (var i = 0; i < included.length; i++) ...[
+          if (i > 0) const Divider(height: AppSpacing.xl),
+          Builder(builder: (_) {
+            final s = included[i];
+            final a = _d.sportAccess[s.id];
+            final picked = {...?a?.courtIds};
+            return Column(
+              key: ValueKey('review-sport-${s.id}'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                Text('${picked.length} of ${s.courts.length} ${s.courts.length == 1 ? 'Court' : 'Courts'}', style: AppTypography.caption(context)),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final c in s.courts)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: picked.contains(c.id) ? tokens.primary.withValues(alpha: 0.1) : null,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: picked.contains(c.id) ? tokens.primary : tokens.borderColor),
+                        ),
+                        child: Text(c.name, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: picked.contains(c.id) ? tokens.primary : tokens.textSecondary)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _fact('Access Days', a == null || a.days.isEmpty ? '—' : (a.days.length == 7 ? 'All Days' : formatDayRuns(a.days))),
+                _fact('Playing Time', a == null || a.slots.isEmpty ? '—' : a.slots.map((t) => '${Formatters.time12h(t.startTime)} – ${Formatters.time12h(t.endTime)}').join('\n')),
+              ],
+            );
+          }),
+        ],
       ]),
-      _reviewSection(3, 'Court Access', 2, [
-        _kv('Sport', sports.isEmpty ? '-' : sports),
-        _kv('Selected Courts', selectedCourts.isEmpty ? '-' : selectedCourts.map((c) => '${c.name} (${c.indoor ? 'Indoor' : 'Outdoor'})').join(', ')),
-        _kv('Playing Days', days.isEmpty ? '-' : days),
-        _kv('Time Slots', slotLines.isEmpty ? '-' : slotLines.join('\n\n')),
-      ]),
-      _note(
-        Icons.info_outline,
-        tokens.textSecondary,
-        'Membership Access',
-        'Members assigned to this plan will receive access to the selected courts and recurring time windows during their active membership period. ${recurring ? 'Access continues while the recurring membership remains active.' : 'Access ends when the membership expires.'}',
-      ),
-      const SizedBox(height: AppSpacing.sm),
-      _note(
-        Icons.shield_outlined,
-        tokens.textSecondary,
-        'Reserved Membership Capacity',
-        'Selected court capacity will be reserved for members. Guest bookings cannot use this reserved capacity unless the owner explicitly releases it through the Guest Booking workflow.',
-      ),
-      const SizedBox(height: AppSpacing.md),
-      _reviewSection(4, 'Final Summary', 0, [
-        _kv('Membership Plan', _fullPlanName.isEmpty ? '-' : _fullPlanName),
-        _kv('Price', priceText),
-        _kv(recurring ? 'Billing Interval' : 'Membership Duration',
-            recurring ? planBillingIntervalLabel(_d.durationDays) : planWizardDurationLabel(_d.durationDays)),
-        _kv('Court Access', selectedCourts.isEmpty ? '-' : selectedCourts.map((c) => c.name).join(', ')),
-        _kv(
-          'Playing Schedule',
-          _d.timeWindows.isEmpty
-              ? '-'
-              : planScheduleSummary(
-                  _d.timeWindows,
-                  _d.courtIds,
-                  (id) => _courts.where((c) => c.id == id).firstOrNull?.name ?? 'Court',
-                  Formatters.time12h,
-                ).join('\n'),
+      _reviewSection(3, 'Booking Rules', 1, [
+        _fact('Advance Booking', _d.allowAdvanceBooking ? 'Allowed' : 'Not allowed'),
+        _fact('Consecutive Slots', _d.limitConsecutiveSlots ? 'Limited' : 'Unlimited'),
+        Text(
+          'Selected court capacity is reserved for members on this plan. Guest bookings cannot use it unless the owner releases it. ${recurring ? 'Access continues while the recurring membership remains active.' : 'Access ends when the membership expires.'}',
+          style: AppTypography.caption(context),
         ),
-        if (_d.joiningFeeInr > 0) _kv('Joining Fee', _inr(_d.joiningFeeInr)),
-        if (_d.securityDepositInr > 0) _kv('Security Deposit', _inr(_d.securityDepositInr)),
-      ], editable: false),
+      ]),
+      _note(Icons.person_add_alt_1_outlined, tokens.primary, 'Ready to Create?', 'Once created, you can start enrolling members right away. Add your first member after creating the plan.'),
+      const SizedBox(height: AppSpacing.md),
       if (_error != null)
         Container(
           padding: const EdgeInsets.all(AppSpacing.md),

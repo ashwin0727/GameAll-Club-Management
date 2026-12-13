@@ -8,11 +8,9 @@ import '../../core/utils/formatters.dart';
 import '../../core/routing/page_transitions.dart';
 import '../../data/models/membership.dart';
 import '../../shared/widgets/app_card.dart';
-import 'add_member_wizard.dart' show addMemberPlanFeatures;
+import 'add_member_wizard_screen.dart';
 import 'membership_plan_details_screen.dart';
-import 'membership_plan_wizard_screen.dart';
 import 'plan_presentation.dart';
-import 'plan_wizard.dart' show planBillingIntervalLabel;
 
 /// What the plan costs a new member up front: its price plus any joining fee and security deposit.
 int planTotalAmountInr(MembershipPlan plan) => plan.priceInr + (plan.joiningFeeInr ?? 0) + (plan.securityDepositInr ?? 0);
@@ -38,20 +36,24 @@ String planCreatedOn(DateTime t) {
   return '${Formatters.dateShort(local)}, $h:$mm ${local.hour < 12 ? 'AM' : 'PM'}';
 }
 
-/// Shown right after a plan is saved — the plan at a glance, then three ways on: open the plan,
-/// start another, or go back to the plan list. Mirrors the web's Plan Created screen.
+/// Shown right after a plan is saved — the plan at a glance, what to do first (add a member, open the plan), and a
+/// "What's Next?" list of shortcuts. Mirrors the web's Plan Created screen.
 class PlanCreatedScreen extends StatelessWidget {
   const PlanCreatedScreen({
     super.key,
     required this.plan,
     required this.facilityId,
-    required this.sportLabel,
+    this.venueName,
+    this.sportCount = 0,
+    this.courtCount = 0,
     this.batches = const [],
   });
 
   final MembershipPlan plan;
   final String facilityId;
-  final String? sportLabel;
+  final String? venueName;
+  final int sportCount;
+  final int courtCount;
 
   /// The plan's own session slots, for the plan page's Slots tab.
   final List<AssignableBatch> batches;
@@ -59,13 +61,12 @@ class PlanCreatedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final features = addMemberPlanFeatures(plan, planBillingIntervalLabel(plan.durationDays));
-    final rows = <(String, String)>[
-      ('Duration', planDurationLabel(plan.durationDays)),
-      ('Price', Formatters.currencyInr(plan.priceInr)),
-      ('Total Amount', Formatters.currencyInr(planTotalAmountInr(plan))),
-      ('Benefits', featureCountLabel(features.length)),
-      ('Created On', planCreatedOn(plan.createdAt)),
+    final category = planCategoryLabel(plan.category)?.replaceFirst(RegExp(r' Plan$'), '');
+    final stats = <(IconData, String, String)>[
+      (Icons.calendar_today_outlined, 'Duration', planDurationLabel(plan.durationDays)),
+      (Icons.currency_rupee, 'Price', Formatters.currencyInr(plan.priceInr)),
+      (Icons.layers_outlined, 'Sports', '$sportCount ${sportCount == 1 ? 'Sport' : 'Sports'}'),
+      (Icons.grid_view_outlined, 'Courts', '$courtCount ${courtCount == 1 ? 'Court' : 'Courts'}'),
     ];
     return PopScope(
       canPop: false,
@@ -77,32 +78,50 @@ class PlanCreatedScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.md),
               Center(
-                child: Container(
-                  width: 112,
-                  height: 112,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: tokens.primary.withValues(alpha: 0.10)),
-                  alignment: Alignment.center,
-                  child: Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: tokens.primary.withValues(alpha: 0.20)),
+                child: SizedBox(
+                  width: 200,
+                  height: 120,
+                  child: Stack(
                     alignment: Alignment.center,
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: tokens.primary),
-                      child: Icon(Icons.check, size: 34, color: tokens.onPrimary),
-                    ),
+                    children: [
+                      Transform.rotate(
+                        angle: -0.1,
+                        child: Container(width: 120, height: 76, decoration: BoxDecoration(color: tokens.primary.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(AppRadius.lg))),
+                      ),
+                      Transform.rotate(
+                        angle: 0.05,
+                        child: Container(
+                          width: 130,
+                          height: 86,
+                          decoration: BoxDecoration(color: tokens.primary, borderRadius: BorderRadius.circular(AppRadius.lg)),
+                          child: const Icon(Icons.workspace_premium, size: 38, color: Color(0xFFFCD34D)),
+                        ),
+                      ),
+                      Positioned(
+                        right: 28,
+                        bottom: 8,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(color: const Color(0xFF10B981), shape: BoxShape.circle, border: Border.all(color: tokens.surface0, width: 3)),
+                          child: const Icon(Icons.check, size: 22, color: Colors.white),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              const Text('Plan Created Successfully!', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
-              Text(
-                'Your membership plan has been created and is now active.',
+              const SizedBox(height: AppSpacing.md),
+              const Text('Membership Plan Created Successfully!', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text.rich(
+                TextSpan(children: [
+                  const TextSpan(text: 'Your membership plan '),
+                  TextSpan(text: '“${plan.name}”', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const TextSpan(text: ' has been created and is ready to use.'),
+                ]),
                 textAlign: TextAlign.center,
                 style: AppTypography.secondary(context),
               ),
@@ -110,14 +129,15 @@ class PlanCreatedScreen extends StatelessWidget {
               AppCard(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
                         Container(
-                          width: 64,
-                          height: 64,
-                          decoration: BoxDecoration(color: tokens.primary.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(AppRadius.md)),
-                          child: Icon(planIcon(plan), size: 30, color: tokens.primary),
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(color: tokens.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppRadius.lg)),
+                          child: Icon(planIcon(plan), size: 24, color: tokens.primary),
                         ),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
@@ -125,59 +145,107 @@ class PlanCreatedScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(plan.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                              Text(planSubtitle(plan.category, sportLabel), style: AppTypography.caption(context)),
-                              const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                                decoration: BoxDecoration(color: tokens.primary.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
-                                child: Text('Active', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: tokens.primary)),
-                              ),
+                              if (category != null || venueName != null)
+                                Text([?category, ?venueName].join(' · '), style: AppTypography.caption(context)),
                             ],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    for (final r in rows) ...[
-                      Divider(height: 1, color: tokens.borderColor),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(r.$1, style: AppTypography.secondary(context)),
-                            const SizedBox(width: AppSpacing.md),
-                            Flexible(child: Text(r.$2, textAlign: TextAlign.end, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
-                          ],
-                        ),
-                      ),
-                    ],
+                    const Divider(height: AppSpacing.xl),
+                    Wrap(
+                      runSpacing: AppSpacing.md,
+                      children: [
+                        for (final s in stats)
+                          FractionallySizedBox(
+                            widthFactor: 0.5,
+                            child: Row(
+                              children: [
+                                Icon(s.$1, size: 20, color: tokens.primary),
+                                const SizedBox(width: AppSpacing.sm),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(s.$2, style: AppTypography.caption(context)),
+                                      Text(s.$3, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              FilledButton(
+              FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                onPressed: () => _addMember(context),
+                icon: const Icon(Icons.group_outlined, size: 18),
+                label: const Text('Add First Member'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                 onPressed: () => _viewPlan(context),
-                child: const Text('View Plan'),
+                icon: const Icon(Icons.visibility_outlined, size: 18),
+                label: const Text('View Membership Plan'),
               ),
+              const SizedBox(height: AppSpacing.xl),
+              const Text("What's Next?", textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: AppSpacing.md),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                onPressed: () => Navigator.of(context).pushReplacement(AppPageRoute(builder: (_) => const MembershipPlanWizardScreen())),
-                child: const Text('Create Another Plan'),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Go to Membership Plans'),
-              ),
+              _nextCard(context, Icons.person_add_alt_1_outlined, 'Add Members', 'Enroll players into this membership plan.', () => _addMember(context)),
+              _nextCard(context, Icons.event_available_outlined, 'Manage Bookings', 'View and manage membership bookings.', () => Navigator.of(context).pop(true)),
+              _nextCard(context, Icons.bar_chart_rounded, 'Track Performance', 'Monitor member activity and court usage.', () => Navigator.of(context).pop(true)),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Widget _nextCard(BuildContext context, IconData icon, String title, String body, VoidCallback onTap) {
+    final tokens = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.lg), border: Border.all(color: tokens.borderColor)),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: tokens.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppRadius.md)),
+                child: Icon(icon, color: tokens.primary),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                    Text(body, style: AppTypography.caption(context)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: tokens.textSecondary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The Add Member wizard; coming back from it lands on the plan list.
+  Future<void> _addMember(BuildContext context) async {
+    await Navigator.of(context).pushReplacement(AppPageRoute<bool>(builder: (_) => const AddMemberWizardScreen()));
   }
 
   /// The plan's page; coming back from it lands on the plan list.

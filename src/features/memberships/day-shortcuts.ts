@@ -60,3 +60,10 @@ export function followingSlot(start: string, end: string): { start: string; end:
   if (nextEnd > 23 * 60 + 59) return { start, end };
   return { start: clockText(e), end: clockText(nextEnd) };
 }
+
+/** The end time for a slot that has just been given this start: one hour later (membership slots are mostly an hour), capped at 23:59. */
+export function oneHourAfter(start: string): string {
+  const s = clockMinutes(start);
+  if (s == null) return start;
+  return clockText(Math.min(s + 60, 23 * 60 + 59));
+}

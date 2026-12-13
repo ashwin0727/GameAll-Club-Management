@@ -136,21 +136,61 @@ class _SetupPromptDialogState extends State<SetupPromptDialog> {
   }
 }
 
-/// The slides: a PageView (which has no height of its own) given a fixed one that fits the tallest popup; a page that is taller on a small
-/// screen scrolls, so nothing is cut off and the dialog does not resize between slides.
-class _SlideHeight extends StatelessWidget {
+/// The slides: a PageView (which has no height of its own) sized to the TALLEST slide, so the popup hugs its content with no empty space under
+/// the button and does not resize between slides. Each slide is laid out off-screen once to measure it; a slide taller than the screen scrolls.
+class _SlideHeight extends StatefulWidget {
   const _SlideHeight({required this.controller, required this.onChanged, required this.children});
   final PageController controller;
   final ValueChanged<int> onChanged;
   final List<Widget> children;
 
   @override
+  State<_SlideHeight> createState() => _SlideHeightState();
+}
+
+class _SlideHeightState extends State<_SlideHeight> {
+  late List<GlobalKey> _keys = [for (final _ in widget.children) GlobalKey()];
+  double _height = 420;
+
+  void _measure() {
+    if (!mounted) return;
+    var tallest = 0.0;
+    for (final k in _keys) {
+      final box = k.currentContext?.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize && box.size.height > tallest) tallest = box.size.height;
+    }
+    if (tallest > 0 && (tallest - _height).abs() > 0.5) setState(() => _height = tallest);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final h = (MediaQuery.sizeOf(context).height * 0.58).clamp(360.0, 470.0);
-    return SizedBox(
-      height: h,
-      child: PageView(controller: controller, onPageChanged: onChanged, children: [for (final c in children) SingleChildScrollView(child: c)]),
-    );
+    if (_keys.length != widget.children.length) _keys = [for (final _ in widget.children) GlobalKey()];
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    return LayoutBuilder(builder: (context, box) {
+      return SizedBox(
+        width: box.maxWidth,
+        height: _height,
+        child: Stack(children: [
+          // Off-screen copies, only to learn each slide's height at the current width.
+          for (var i = 0; i < widget.children.length; i++)
+            Offstage(
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                minHeight: 0,
+                maxHeight: double.infinity,
+                child: SizedBox(width: box.maxWidth, child: KeyedSubtree(key: _keys[i], child: widget.children[i])),
+              ),
+            ),
+          Positioned.fill(
+            child: PageView(
+              controller: widget.controller,
+              onPageChanged: widget.onChanged,
+              children: [for (final c in widget.children) SingleChildScrollView(child: c)],
+            ),
+          ),
+        ]),
+      );
+    });
   }
 }
 

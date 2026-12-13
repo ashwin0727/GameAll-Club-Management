@@ -1,10 +1,9 @@
-export type PlanWizardStep = 1 | 2 | 3 | 4;
+export type PlanWizardStep = 1 | 2 | 3;
 
 export const PLAN_WIZARD_STEPS: { step: PlanWizardStep; title: string; hint: string }[] = [
-  { step: 1, title: "Plan Details", hint: "Basic information" },
-  { step: 2, title: "Plan Configuration", hint: "Duration & pricing" },
-  { step: 3, title: "Court Access", hint: "Set court timings" },
-  { step: 4, title: "Review & Create", hint: "Confirm and publish" },
+  { step: 1, title: "Plan Details", hint: "Name, duration & pricing" },
+  { step: 2, title: "Court Access", hint: "Set court timings" },
+  { step: 3, title: "Review & Create", hint: "Confirm and publish" },
 ];
 
 /** Fixed duration presets, in days — "Custom" lets the owner type any other length. Reused for
@@ -35,6 +34,21 @@ export interface PlanTimeWindow {
   capacity: number;
 }
 
+/** One time slot of a sport's access ("7:00–8:00"): it applies to every court the sport has chosen, on the sport's days. */
+export interface SportSlot {
+  id: string;
+  startTime: string; // "HH:MM"
+  endTime: string;
+}
+
+/** What one sport contributes to a plan: the courts members may use, the days, and the time slots. */
+export interface SportAccess {
+  courtIds: string[];
+  /** 0=Sunday..6=Saturday. */
+  days: number[];
+  slots: SportSlot[];
+}
+
 export interface PlanWizardDraft {
   name: string;
   description: string;
@@ -55,6 +69,10 @@ export interface PlanWizardDraft {
    *  daysOfWeek afterward, same as a real membership_batches row does. */
   playingDays: number[];
   timeWindows: PlanTimeWindow[];
+  /** Court Access, sport by sport (keyed by facility sport id). `courtIds`, `playingDays` and `timeWindows` above are worked out from
+   *  the sports in `includedSportIds` (see sport-access.ts), so saving and the review keep reading them as before. */
+  sportAccess: Record<string, SportAccess>;
+  includedSportIds: string[];
   /** Booking-flow preferences — captured for the owner's reference and folded into the plan's
    *  features, since neither has a real enforcement mechanism in the booking engine yet. */
   allowAdvanceBooking: boolean;
@@ -89,16 +107,13 @@ export function fieldErrors(step: PlanWizardStep, draft: PlanWizardDraft): Field
   if (step === 1) {
     if (!draft.name.trim()) errors.name = requiredMsg("Plan name");
     if (draft.description.length > 200) errors.description = "Description can't be more than 200 characters.";
-  }
-
-  if (step === 2) {
     if (!(draft.priceInr > 0)) errors.priceInr = "Price must be greater than 0.";
     if (!Number.isInteger(draft.durationDays) || draft.durationDays <= 0) errors.durationDays = "Duration must be at least 1 day.";
     if (draft.joiningFeeInr < 0) errors.joiningFeeInr = "Joining fee can't be negative.";
     if (draft.securityDepositInr < 0) errors.securityDepositInr = "Security deposit can't be negative.";
   }
 
-  if (step === 3) {
+  if (step === 2) {
     if (draft.courtIds.length === 0) errors.courtIds = "Select at least one court.";
     if (draft.playingDays.length === 0) errors.playingDays = "Select at least one playing day.";
     if (draft.timeWindows.length === 0) errors.timeWindows = "Add at least one time window.";
@@ -129,19 +144,19 @@ export function validateStep(step: PlanWizardStep, draft: PlanWizardDraft): stri
   return Object.values(errors).find((e): e is string => Boolean(e)) ?? null;
 }
 
-/** The furthest step reachable — a step only opens once everything before it is valid. Step 4
- *  (Review & Create) has nothing of its own to require, so it's reachable as soon as 1-3 are
+/** The furthest step reachable — a step only opens once everything before it is valid. Step 3
+ *  (Review & Create) has nothing of its own to require, so it's reachable as soon as 1-2 are
  *  filled in. */
 export function furthestReachableStep(draft: PlanWizardDraft): PlanWizardStep {
   for (const { step } of PLAN_WIZARD_STEPS) {
-    if (step <= 3 && validateStep(step, draft) !== null) return step;
+    if (step <= 2 && validateStep(step, draft) !== null) return step;
   }
-  return 4;
+  return 3;
 }
 
 export function isStepComplete(step: PlanWizardStep, draft: PlanWizardDraft, current: PlanWizardStep): boolean {
   if (step >= current) return false;
-  return step > 3 || validateStep(step, draft) === null;
+  return step > 2 || validateStep(step, draft) === null;
 }
 
 /** The feature list actually saved: the ones typed in Benefits & Rules, trimmed and de-blanked. */

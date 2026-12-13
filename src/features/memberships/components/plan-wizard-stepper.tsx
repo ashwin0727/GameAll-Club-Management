@@ -5,10 +5,9 @@ import { PLAN_WIZARD_STEPS, type PlanWizardStep } from "@/features/memberships/c
 import { cn } from "@/lib/utils";
 
 /**
- * The five-step vertical tracker down the left of Create Membership Plan — same rules as the
- * Add Member wizard's horizontal `WizardStepper` (current step filled, done steps ticked,
- * ahead-of-furthest steps locked), laid out as a column with a connecting line between the
- * numbered circles, matching the design.
+ * The step tracker across the top of Create Membership Plan. Each step is a circle with its name and a one-line hint under it; between
+ * two circles a rounded connector runs edge to edge (never through them): a purple gradient once that step is behind you, a soft track
+ * ahead. The current step glows, done steps are ticked, and steps beyond the furthest reachable one are locked.
  */
 export function PlanWizardStepper({
   current,
@@ -21,54 +20,45 @@ export function PlanWizardStepper({
   isDone: (step: PlanWizardStep) => boolean;
   onSelect: (step: PlanWizardStep) => void;
 }) {
+  const count = PLAN_WIZARD_STEPS.length;
   return (
-    <ol>
+    <ol className="mx-auto grid w-full max-w-3xl" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
       {PLAN_WIZARD_STEPS.map(({ step, title, hint }, i) => {
         const isCurrent = step === current;
         const done = isDone(step);
         const reachable = step <= furthest;
+        const last = i === count - 1;
         return (
-          <li key={step} className={cn("relative", i < PLAN_WIZARD_STEPS.length - 1 && "pb-4")}>
-            {/* Spans to the *bottom of the li* rather than a fixed percentage — since the gap
-                between items is this padding, not a margin outside the li's own box, the line
-                now actually reaches the next circle instead of stopping short of it. */}
-            {/* Horizontally centered on the circle: button padding (6px) + half the circle's
-                width (18px) = 24px. Starts right at the circle's own bottom edge. The button's
-                6px top padding pushes the circle down that far too, so top-9 (36px) alone
-                would've landed inside the circle, overlapping the number/tick. */}
-            {i < PLAN_WIZARD_STEPS.length - 1 && <span className="absolute bottom-0 left-[23.5px] top-[42px] w-px bg-border" aria-hidden />}
+          <li key={step} className="relative flex justify-center">
+            {/* connector: from this circle's right edge to the next circle's left edge (circle = 40px, so 20px + 8px gap each side) */}
+            {!last && (
+              <span aria-hidden className="absolute left-[calc(50%+28px)] right-[calc(-50%+28px)] top-[18px] h-1 overflow-hidden rounded-full bg-[#ECE5FB] dark:bg-border">
+                <span className={cn("block h-full rounded-full bg-gradient-to-r from-[#7B4DF0] to-[#4817C2] transition-all duration-500", step < current ? "w-full" : "w-0")} />
+              </span>
+            )}
             <button
               type="button"
               disabled={!reachable}
               aria-current={isCurrent ? "step" : undefined}
               onClick={() => reachable && onSelect(step)}
-              className={cn(
-                "relative flex w-full items-center gap-3 rounded-lg p-1.5 text-left transition-colors",
-                reachable ? "hover:bg-accent/50" : "cursor-not-allowed opacity-60",
-              )}
+              className={cn("group relative z-10 flex flex-col items-center gap-2 rounded-xl px-2 py-0.5 text-center", reachable ? "cursor-pointer" : "cursor-not-allowed opacity-60")}
             >
               <span
                 className={cn(
-                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-colors",
+                  "flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold transition-all",
                   isCurrent
-                    ? "bg-[#4817C2] text-white"
+                    ? "bg-gradient-to-br from-[#7B4DF0] to-[#4817C2] text-white shadow-[0_0_0_5px_rgba(72,23,194,0.14),0_6px_14px_rgba(72,23,194,0.35)]"
                     : done
-                      ? "bg-success/20 text-success"
-                      : "bg-muted text-muted-foreground",
+                      ? "bg-[#4817C2] text-white shadow-[0_4px_10px_rgba(72,23,194,0.25)]"
+                      : "border-2 border-[#E4DAFB] bg-white text-muted-foreground dark:border-border dark:bg-card",
+                  reachable && !isCurrent && "group-hover:scale-105",
                 )}
               >
-                {done ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden /> : step}
+                {done ? <Check className="h-4 w-4" strokeWidth={3.5} aria-hidden /> : step}
               </span>
               <span className="min-w-0">
-                <span
-                  className={cn(
-                    "block text-sm font-semibold",
-                    isCurrent || done ? "text-black dark:text-foreground" : "text-muted-foreground",
-                  )}
-                >
-                  {title}
-                </span>
-                <span className="block text-xs text-muted-foreground">{hint}</span>
+                <span className={cn("block text-xs font-bold sm:text-sm", isCurrent || done ? "text-[#1B1340] dark:text-foreground" : "text-muted-foreground")}>{title}</span>
+                <span className="hidden text-[11px] text-muted-foreground sm:block">{hint}</span>
               </span>
             </button>
           </li>

@@ -4,8 +4,7 @@
 
 /// 0-based step index → title and the short label under its circle.
 const planWizardSteps = <({String title, String label})>[
-  (title: 'Plan Details', label: 'Basic Info'),
-  (title: 'Plan Configuration', label: 'Pricing'),
+  (title: 'Plan Details', label: 'Plan Details'),
   (title: 'Court Access', label: 'Court Access'),
   (title: 'Review & Create', label: 'Review'),
 ];
@@ -69,7 +68,7 @@ class PlanWizardDraft {
   int securityDepositInr = 0;
 
   /// `badgeText` is kept while `showBadge` is off, so switching it back on restores what was typed.
-  bool showBadge = true;
+  bool showBadge = false;
   String badgeText = 'Popular';
 
   /// Which courts the plan can reserve time on; a time window's own court must be one of these.
@@ -78,6 +77,10 @@ class PlanWizardDraft {
   /// The day set a newly added time window starts with (each window then carries its own days).
   List<int> playingDays = [1, 2, 3, 4, 5];
   List<PlanTimeWindow> timeWindows = [];
+
+  /// Court Access per sport (the source of the three lists above, which [applySportAccess] recomputes from it).
+  Map<String, SportAccess> sportAccess = {};
+  List<String> includedSportIds = [];
 
   /// Booking preferences shown for the owner's reference. Like the web, they are not saved — there is
   /// no enforcement for either in the booking engine yet.
@@ -94,14 +97,12 @@ Map<String, String> planFieldErrors(int step, PlanWizardDraft d) {
   if (step == 0) {
     if (d.name.trim().isEmpty) errors['name'] = 'Plan name is required.';
     if (d.description.length > 200) errors['description'] = "Description can't be more than 200 characters.";
-  }
-  if (step == 1) {
     if (d.priceInr <= 0) errors['priceInr'] = 'Price must be greater than 0.';
     if (d.durationDays <= 0) errors['durationDays'] = 'Duration must be at least 1 day.';
     if (d.joiningFeeInr < 0) errors['joiningFeeInr'] = "Joining fee can't be negative.";
     if (d.securityDepositInr < 0) errors['securityDepositInr'] = "Security deposit can't be negative.";
   }
-  if (step == 2) {
+  if (step == 1) {
     if (d.courtIds.isEmpty) errors['courtIds'] = 'Select at least one court.';
     if (d.playingDays.isEmpty) errors['playingDays'] = 'Select at least one playing day.';
     if (d.timeWindows.isEmpty) errors['timeWindows'] = 'Add at least one time window.';
@@ -123,12 +124,12 @@ String? validatePlanStep(int step, PlanWizardDraft d) {
 }
 
 /// The furthest step reachable — a step only opens once everything before it is valid. Review has
-/// nothing of its own to require, so it opens as soon as steps 1–3 are filled in.
+/// nothing of its own to require, so it opens as soon as steps 1–2 are filled in.
 int furthestReachablePlanStep(PlanWizardDraft d) {
-  for (var step = 0; step <= 2; step++) {
+  for (var step = 0; step <= 1; step++) {
     if (validatePlanStep(step, d) != null) return step;
   }
-  return 3;
+  return 2;
 }
 
 /// Two slots double-book a court when it is the same court, on a shared weekday, at overlapping
@@ -215,4 +216,124 @@ List<String> planScheduleSummary(
         return every ? base : '$base (${g.courtIds.map(courtName).join(', ')})';
       }(),
   ];
+}
+
+// ── Court Access: per-sport access (port of sport-access.ts) ───────────────
+
+/// One time slot of a sport. Its name (Morning / Afternoon / …) is worked out from the start time.
+class SportSlot {
+  SportSlot({required this.id, this.startTime = '07:00', this.endTime = '08:00'});
+  final String id;
+  String startTime;
+  String endTime;
+}
+
+/// What one sport in the plan gives: which of its courts, on which days, in which time slots.
+class SportAccess {
+  SportAccess({List<String>? courtIds, List<int>? days, List<SportSlot>? slots})
+      : courtIds = courtIds ?? [],
+        days = days ?? [],
+        slots = slots ?? [];
+  List<String> courtIds;
+  List<int> days;
+  List<SportSlot> slots;
+}
+
+/// The access-day pills: three ready-made sets and Custom for anything else.
+const accessDayPresets = <({String key, String label, List<int> days})>[
+  (key: 'mon-fri', label: 'Mon – Fri', days: [1, 2, 3, 4, 5]),
+  (key: 'mon-sat', label: 'Mon – Sat', days: [1, 2, 3, 4, 5, 6]),
+  (key: 'all', label: 'All Days', days: [0, 1, 2, 3, 4, 5, 6]),
+];
+
+/// The key of the preset [days] matches exactly, or 'custom'.
+String accessDayPreset(Iterable<int> days) {
+  final sorted = ({...days}.toList()..sort()).join(',');
+  for (final p in accessDayPresets) {
+    if (p.days.join(',') == sorted) return p.key;
+  }
+  return 'custom';
+}
+
+/// "Morning", "Afternoon", "Evening" or "Night" for a slot, from its start time.
+({String label, bool night}) slotPeriod(String startTime) {
+  final hour = int.tryParse(startTime.split(':').first) ?? 0;
+  if (hour < 11) return (label: 'Morning', night: false);
+  if (hour < 16) return (label: 'Afternoon', night: false);
+  if (hour < 20) return (label: 'Evening', night: true);
+  return (label: 'Night', night: true);
+}
+
+/// What a sport starts with when first added: no courts, Mon–Sat, one hour-long slot.
+SportAccess defaultSportAccess() => SportAccess(days: [1, 2, 3, 4, 5, 6], slots: [SportSlot(id: newPlanWindowId())]);
+
+/// Recomputes the plan-wide courts, days and time windows from the sports that are in the plan (one window per slot per court).
+void applySportAccess(PlanWizardDraft d) {
+  final courtIds = <String>[];
+  final days = <int>{};
+  final windows = <PlanTimeWindow>[];
+  for (final sportId in d.includedSportIds) {
+    final a = d.sportAccess[sportId];
+    if (a == null) continue;
+    for (final id in a.courtIds) {
+      if (!courtIds.contains(id)) courtIds.add(id);
+    }
+    days.addAll(a.days);
+    for (final slot in a.slots) {
+      for (final courtId in a.courtIds) {
+        windows.add(PlanTimeWindow(
+          id: '${slot.id}|$courtId',
+          courtId: courtId,
+          daysOfWeek: [...a.days]..sort(),
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+        ));
+      }
+    }
+  }
+  d
+    ..courtIds = courtIds
+    ..playingDays = (days.toList()..sort())
+    ..timeWindows = windows;
+}
+
+/// Per-sport access from an existing plan's windows ("Create similar"): each sport gets the courts its windows use, the days any
+/// of them use, and one slot per distinct start–end time. Fills [d.sportAccess] / [d.includedSportIds].
+void accessFromWindows(PlanWizardDraft d, String? Function(String courtId) sportOfCourt) {
+  final access = <String, SportAccess>{};
+  final included = <String>[];
+  for (final w in d.timeWindows) {
+    final sportId = sportOfCourt(w.courtId);
+    if (sportId == null) continue;
+    final a = access.putIfAbsent(sportId, () {
+      included.add(sportId);
+      return SportAccess();
+    });
+    if (!a.courtIds.contains(w.courtId)) a.courtIds.add(w.courtId);
+    for (final day in w.daysOfWeek) {
+      if (!a.days.contains(day)) a.days.add(day);
+    }
+    if (!a.slots.any((s) => s.startTime == w.startTime && s.endTime == w.endTime)) {
+      a.slots.add(SportSlot(id: newPlanWindowId(), startTime: w.startTime, endTime: w.endTime));
+    }
+  }
+  for (final a in access.values) {
+    a.days.sort();
+  }
+  d
+    ..sportAccess = access
+    ..includedSportIds = included;
+  applySportAccess(d);
+}
+
+/// The first thing missing on a sport that is in the plan ("Select at least one Badminton court."), or null when each is complete.
+String? sportAccessProblem(PlanWizardDraft d, String Function(String sportId) sportName) {
+  for (final id in d.includedSportIds) {
+    final a = d.sportAccess[id];
+    final name = sportName(id);
+    if (a == null || a.courtIds.isEmpty) return 'Select at least one $name court.';
+    if (a.days.isEmpty) return 'Select at least one playing day for $name.';
+    if (a.slots.isEmpty) return 'Add at least one time slot for $name.';
+  }
+  return null;
 }

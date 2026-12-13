@@ -24,3 +24,11 @@ String clockText(int minutes) => '${(minutes ~/ 60).toString().padLeft(2, '0')}:
   if (nextEnd > 23 * 60 + 59) return (start: start, end: end);
   return (start: clockText(e), end: clockText(nextEnd));
 }
+
+/// The end time for a slot just given this start: one hour later (membership slots are mostly an hour), capped at 23:59.
+String oneHourAfter(String start) {
+  final s = clockMinutes(start);
+  if (s == null) return start;
+  final end = s + 60;
+  return clockText(end > 23 * 60 + 59 ? 23 * 60 + 59 : end);
+}
